@@ -101,7 +101,9 @@ Era la sección con más clics antes de la caída (39 de 120) y ya estaba en la 
 - **Sitemap:** la fecha sale de la última descarga de la Legislatura, no de la del build.
 - **Código:** `apps/web/src/chamber-summary.ts`, que usan el HTML prerenderizado (`scripts/paginas.ts`) y la página de React (`RolePage` en `src/pages/funcionarios.tsx`), con el evento `officials.faq.link`.
 
-### Etapa 1. Achicar lo que Google evalúa (semana del 30/11)
+### Etapa 1. Achicar lo que Google evalúa (hecha, 29/11)
+
+Aplicado: campo `indexar`, proveedores con 10 procesos o más (quedan 147 de 203), partidos con cargos en funciones (27 de 41), `/datos/poblacion` fuera del índice, fechas de las fuentes en todo el sitemap y un sitemap por tipo. Quedan 822 páginas indexables de 894. Organismos y leyes se mantienen. Falta reenviar el sitemap en Search Console y en Bing.
 
 1. **Marca de indexación por página.** Un campo `indexar` en `Pagina` (`scripts/paginas.ts`). `scripts/seo.ts` escribe `<meta name="robots" content="noindex, follow">` y saca la página del sitemap. Las páginas siguen existiendo y enlazadas, y vuelven al índice cuando tienen contenido.
 2. **Criterio por tipo, con los números a la vista antes de aplicarlo:**

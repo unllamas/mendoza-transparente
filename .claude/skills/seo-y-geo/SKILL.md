@@ -27,7 +27,7 @@ Fuente completa: `docs/procesos/web.md`, secciones "SEO y GEO" y "La portada com
 - **`404.html`** con `noindex`: devuelve código 404 y React igual resuelve la ruta.
 - **Imágenes para compartir:** `og/*.webp` (WebP al 80 %), con `?v=<hash>` en la URL para que WhatsApp y Facebook vuelvan a pedirlas cuando cambian. De fondo, la ilustración de la portada con un velo blanco detrás del texto, en líneas parejas; cada una debe pesar menos de 300 KB, el límite de WhatsApp.
 - **Archivos para robots:**
-  - `sitemap.xml`, con las fechas reales.
+  - `sitemap.xml`: un índice con un sitemap por tipo de página y la fecha de las fuentes de cada una. Las páginas con `indexar: false` (fichas finas) llevan `noindex, follow` y quedan afuera.
   - `robots.txt`, que permite los robots de IA.
   - `llms.txt`.
 - **Para la web:** `meta.json`, que actualiza los metadatos al navegar, y `search.json`, el índice del buscador.
