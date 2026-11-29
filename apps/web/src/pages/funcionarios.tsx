@@ -21,8 +21,10 @@ import {
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { formatMoneda } from "@/celdas.ts";
+import { chamberSummary } from "@/chamber-summary.ts";
 import { BarList } from "@/charts/bar-list.tsx";
 import { Breadcrumbs, WithBreadcrumbs } from "@/components/breadcrumbs.tsx";
+import { FaqSection } from "@/components/faq-section.tsx";
 import { ListSearch } from "@/components/list-search.tsx";
 import { FuentesOficiales } from "@/components/official-sources.tsx";
 import { ShareButton } from "@/components/share-button.tsx";
@@ -30,6 +32,7 @@ import { TrackedSegmented } from "@/components/tracked-segmented.tsx";
 import { Career } from "@/features/officials/components/career.tsx";
 import { TripRows } from "@/features/officials/components/trip-rows.tsx";
 import { formatDate, formatNumber, normalizeText } from "@/lib.ts";
+import { officialQuestions, SALARY_REQUEST } from "@/official-questions.ts";
 import { ROLES, roleBySlug, slug } from "@/slug.ts";
 import { officialSummary } from "@/summaries.ts";
 import type { Funcionario, FuncionariosTema, GrupoFuncionario, PartyRef } from "@/types.ts";
@@ -55,14 +58,6 @@ const NOMBRE_GRUPO: Record<GrupoFuncionario, string> = {
   senado_provincial: "Senadores provinciales",
   diputados_nacional: "Diputados nacionales por Mendoza",
   senado_nacional: "Senadores nacionales por Mendoza",
-};
-
-/** Qué pedido de «Lo que el Estado no publica» corresponde cuando no hay sueldo publicado. */
-const PEDIDO_SUELDO: Partial<Record<GrupoFuncionario, string>> = {
-  ejecutivo: "nomina-sueldos",
-  intendentes: "nomina-sueldos",
-  diputados_provincial: "dieta-legisladores",
-  senado_provincial: "dieta-legisladores",
 };
 
 export function FuncionariosPage() {
@@ -248,13 +243,15 @@ export function RolePage() {
   const r = ROLES[key];
   const people = personas.filter((p) => p.grupo === key);
   const legislature = key === "diputados_provincial" || key === "senado_provincial";
-  // Provincial legislators are listed by electoral section (who each area elects).
+  // Las cámaras de la Legislatura responden primero cuántos son y de qué bloque, igual que el HTML prerenderizado.
+  const chamber = legislature ? chamberSummary(key, personas) : null;
+  // Los legisladores provinciales se listan por sección electoral (a quiénes elige cada zona).
   const sections = legislature ? [...new Set(people.map((p) => p.seccion ?? "Sin sección"))].sort(sectionOrder) : [null];
   return (
     <div className="flex flex-col gap-10">
       <WithBreadcrumbs items={[{ label: "Funcionarios", to: "/funcionarios" }]} current={{ label: r.title, icon: RiBankLine }}>
         <PageHeader action={<ShareButton />} title={r.title}>
-          {r.description}
+          {chamber?.intro ?? r.description}
         </PageHeader>
       </WithBreadcrumbs>
       {legislature && <Bloques personas={people} />}
@@ -262,6 +259,7 @@ export function RolePage() {
         const list = sec === null ? people : people.filter((p) => (p.seccion ?? "Sin sección") === sec);
         return <Lista key={sec ?? "todos"} id={sec ? slug(sec) : "todos"} titulo={`${sec ?? r.title} (${list.length})`} personas={list} />;
       })}
+      {chamber && <FaqSection items={chamber.questions} trackId="officials.faq.link" />}
       <FuentesOficiales ids={["autoridades", "legislatura"]} />
     </div>
   );
@@ -298,8 +296,9 @@ export function FuncionarioPage() {
       ]}
       current={{ label: p.nombre }}
     >
-      <div className="max-w-2xl">
+      <div className="flex max-w-2xl flex-col gap-10">
         <FichaFuncionario persona={p} usd={usd} />
+        <FaqSection items={officialQuestions(p)} trackId="official.faq.link" />
       </div>
     </WithBreadcrumbs>
   );
@@ -349,7 +348,7 @@ function OfficialFace({ persona: p }: { persona: Funcionario }) {
 
 /** Contenido de la ficha: foto, cargo, mandato, declaración jurada y sueldo publicado. */
 function FichaFuncionario({ persona: p, usd }: { persona: Funcionario; usd?: FuncionariosTema["usd"] }) {
-  const pedido = PEDIDO_SUELDO[p.grupo];
+  const pedido = SALARY_REQUEST[p.grupo];
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-3">

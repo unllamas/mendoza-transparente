@@ -22,6 +22,7 @@ import { ColumnChart } from "@/charts/column-chart.tsx";
 import { MapaMendoza, MunicipalityLocator } from "@/charts/mapa.tsx";
 import { Breadcrumbs, WithBreadcrumbs } from "@/components/breadcrumbs.tsx";
 import { EntityColumns } from "@/components/entity-columns.tsx";
+import { FaqSection } from "@/components/faq-section.tsx";
 import { LandscapePhoto } from "@/components/landscape-photo.tsx";
 import { MunicipalTransparencySection } from "@/components/municipal-transparency.tsx";
 import { FuentesOficiales } from "@/components/official-sources.tsx";
@@ -29,6 +30,7 @@ import { ShareButton } from "@/components/share-button.tsx";
 import { StaffChange } from "@/components/staff-change.tsx";
 import { TrackedSegmented } from "@/components/tracked-segmented.tsx";
 import { formatDate, formatNumber } from "@/lib.ts";
+import { municipalitySummary } from "@/municipality-summary.ts";
 import { DEFAULT_PHOTO, municipalityPhoto } from "@/photos.ts";
 import { slug } from "@/slug.ts";
 import type { MunicipioPagina } from "@/types.ts";
@@ -193,6 +195,8 @@ export function MunicipioPage() {
   }
   const c = m.coparticipacion;
   const i = m.intendente;
+  // La respuesta a lo que más se busca va arriba, igual que en el HTML prerenderizado (src/municipality-summary.ts).
+  const summary = municipalitySummary(m);
   const localLaws = leyes.filter((l) => l.municipios.includes(m.slug));
   const st = m.staff;
   const tr = m.transparency;
@@ -208,7 +212,7 @@ export function MunicipioPage() {
           <>
             <WithBreadcrumbs items={[{ label: "Municipios", to: "/municipios" }]} current={{ label: m.nombre, icon: RiMapPinLine }}>
               <PageHeader action={<ShareButton />} title={m.nombre}>
-                Quién lo gobierna, qué publica, cuánta coparticipación recibe y quiénes lo representan en la Legislatura.
+                {summary.intro}
               </PageHeader>
             </WithBreadcrumbs>
             {i && (
@@ -484,6 +488,7 @@ export function MunicipioPage() {
         )}
       </EntityColumns>
 
+      <FaqSection items={summary.questions} trackId="municipality.faq.link" />
       <FuentesOficiales ids={SOURCES} />
     </div>
   );

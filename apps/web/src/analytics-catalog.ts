@@ -271,6 +271,30 @@ export const EVENT_CATALOG: EventDoc[] = [
     tags: ["no publicado"],
   },
   {
+    event: "municipality.faq.link",
+    description:
+      "En la ficha de un municipio, tocó el link de una pregunta frecuente (población, intendente, coparticipación o diputados). Propiedad target: la página de destino.",
+    tags: ["municipios"],
+  },
+  {
+    event: "suppliers.faq.link",
+    description:
+      "En /proveedores, tocó el link de una pregunta frecuente (la fuente de los datos). Propiedad target: la página de destino.",
+    tags: ["compras"],
+  },
+  {
+    event: "official.faq.link",
+    description:
+      "En la ficha de un funcionario, tocó el link de una pregunta frecuente (su partido o el pedido de su sueldo). Propiedad target: la página de destino.",
+    tags: ["funcionarios"],
+  },
+  {
+    event: "officials.faq.link",
+    description:
+      "En la página de diputados o senadores provinciales, tocó el link de una pregunta frecuente (partidos o el pedido de la dieta). Propiedad target: la página de destino.",
+    tags: ["funcionarios"],
+  },
+  {
     event: "officials.history.open",
     description: "Desde la página de funcionarios, abrió el historial: quién ocupó cada cargo antes y quién ganó cada elección.",
     tags: ["funcionarios"],

@@ -16,6 +16,7 @@ Fuente completa: `docs/procesos/web.md`, secciones "SEO y GEO" y "La portada com
    - `ld`: JSON-LD de schema.org (`Person`, `Organization`, `GovernmentOrganization`, `AdministrativeArea`, `Legislation`, `Dataset`, `DefinedTermSet`, siempre `BreadcrumbList`, y `FAQPage` con las preguntas que hace la gente).
    - `html`: el contenido escrito (h1, resumen, datos y links).
    - **Si es una ficha:** su resumen en una oración se arma en `src/summaries.ts` y se muestra también en la página de React, debajo del título. Google lee la página ya cargada, y React reemplaza el `html`.
+   - **Si la gente la busca con una pregunta:** la respuesta con un dato va primero, y las preguntas frecuentes, visibles y en el `FAQPage` (como `src/chamber-summary.ts`). `lastmod` con la fecha de la fuente, nunca la del build.
 2. **Si es una sección:** su entrada en `PAGES` (`src/seo.ts`) y en `NAV` (`paginas.ts`).
 3. **Enlaces internos en los dos sentidos,** por ejemplo de funcionario a municipio y de vuelta, y su lugar en el mapa de la portada si corresponde.
 4. **Buscador:** si es un tipo de entidad nuevo, darle tipo y una línea útil en `writeSearchIndex` (`scripts/temas/guide.ts`): nombre en `t`, lo que importa en `s` y nunca el nombre repetido.
@@ -26,7 +27,7 @@ Fuente completa: `docs/procesos/web.md`, secciones "SEO y GEO" y "La portada com
 - **`404.html`** con `noindex`: devuelve código 404 y React igual resuelve la ruta.
 - **Imágenes para compartir:** `og/*.webp` (WebP al 80 %), con `?v=<hash>` en la URL para que WhatsApp y Facebook vuelvan a pedirlas cuando cambian. De fondo, la ilustración de la portada con un velo blanco detrás del texto, en líneas parejas; cada una debe pesar menos de 300 KB, el límite de WhatsApp.
 - **Archivos para robots:**
-  - `sitemap.xml`, con las fechas reales.
+  - `sitemap.xml`: un índice con un sitemap por tipo de página y la fecha de las fuentes de cada una. Las páginas con `indexar: false` (fichas finas) llevan `noindex, follow` y quedan afuera.
   - `robots.txt`, que permite los robots de IA.
   - `llms.txt`.
 - **Para la web:** `meta.json`, que actualiza los metadatos al navegar, y `search.json`, el índice del buscador.

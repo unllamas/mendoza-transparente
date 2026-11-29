@@ -40,7 +40,7 @@ Las skills del proyecto (`.claude/skills/<nombre>/SKILL.md`) son la puerta de en
 | Revisar qué publica cada municipio (`data/curado/transparencia-municipal.yaml`) | `contenido-y-metodologia` |
 | Escribir un texto que interpreta datos, calcular una cifra o una señal, editar `data/curado` | `contenido-y-metodologia` |
 | Crear una página o un tipo de entidad; títulos, rutas, buscador o previsualizaciones | `seo-y-geo` |
-| Publicar o tocar Cloudflare, D1 o PostHog; diagnosticar el sitio en vivo | `produccion` |
+| Publicar o tocar Cloudflare, D1 o PostHog; diagnosticar el sitio en vivo; el repaso de buscadores de cada lunes (Search Console, Bing) | `produccion` |
 | Tocar el panel interno (`apps/panel`), el registro público (`/api/registro`), la API de participación o el acceso del equipo | `panel` |
 | Encontrar un problema de seguridad en un sitio del Estado (datos de la gente expuestos, un sitio hackeado) | `panel` y `docs/procesos/seguridad.md` |
 | Relevar un trámite, sumar la tarifaria de un municipio o tocar la fuente `tributos` | `tramites-y-tributos` |

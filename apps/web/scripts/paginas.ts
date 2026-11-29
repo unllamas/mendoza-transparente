@@ -12,11 +12,16 @@
 
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { chamberSummary } from "../src/chamber-summary.ts";
+import { faqPairs } from "../src/faq.ts";
 import { GLOSSARY } from "../src/glossary.ts";
+import { municipalitySummary } from "../src/municipality-summary.ts";
 import { NO_PUBLICADO_CATEGORIES } from "../src/no-publicado-categories.ts";
+import { officialQuestions, officialSeoTitle } from "../src/official-questions.ts";
 import { datosMeta, ogImageUrl, PAGES, SITE_NAME, SITE_URL, TITLE_SUFFIX } from "../src/seo.ts";
 import { ROLES } from "../src/slug.ts";
 import { agencySummary, officialPlace, officialSummary, pesosText, supplierSummary } from "../src/summaries.ts";
+import { suppliersSummary } from "../src/suppliers-summary.ts";
 import type {
   AgencyDetail,
   AgencySummary,
@@ -61,7 +66,15 @@ export interface Pagina {
   lastmod: string;
   /** Prioridad relativa para el sitemap. */
   prioridad: number;
+  /**
+   * `false`: la página existe y se enlaza, pero no se ofrece a los buscadores (`noindex, follow` y fuera del sitemap)
+   * hasta que tenga contenido propio. Criterios en docs/planes/recuperar-busquedas.md, etapa 1.
+   */
+  indexar?: boolean;
 }
+
+/** Procesos de compra mínimos para que la ficha de un proveedor se ofrezca a los buscadores (plan recuperar-busquedas, etapa 1). */
+const SUPPLIER_INDEX_MIN_PROCESSES = 10;
 
 const nf = new Intl.NumberFormat("es-AR");
 const nf1 = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 });
@@ -139,6 +152,8 @@ function cuerpo(o: {
   resumen: string;
   datos?: [string, string][];
   secciones?: { titulo: string; items: { texto: string; href?: string }[] }[];
+  /** Preguntas con su respuesta, al final: las mismas que van en el JSON-LD `FAQPage`. */
+  preguntas?: [string, string][];
   fuente?: { nombre: string; url?: string };
   actualizado?: string;
 }): string {
@@ -153,13 +168,16 @@ function cuerpo(o: {
           .join("")}</ul></section>`,
     )
     .join("");
+  const preguntas = o.preguntas?.length
+    ? `<section><h2>Preguntas frecuentes</h2>${o.preguntas.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}</section>`
+    : "";
   const fuente = o.fuente
     ? `<p>Fuente: ${o.fuente.url ? `<a href="${esc(o.fuente.url)}" rel="noopener">${esc(o.fuente.nombre)}</a>` : esc(o.fuente.nombre)}.${
         o.actualizado ? ` Actualizado el ${fechaLarga(o.actualizado)}.` : ""
       }</p>`
     : "";
   const nav = `<nav aria-label="Secciones"><ul>${NAV.map(([h, t]) => `<li><a href="${h}">${t}</a></li>`).join("")}</ul></nav>`;
-  return `<div class="prerender">${nav}<main><nav aria-label="Ruta">${migas}</nav><h1>${esc(o.h1)}</h1><p>${esc(o.resumen)}</p>${datos}${secciones}${fuente}</main></div>`;
+  return `<div class="prerender">${nav}<main><nav aria-label="Ruta">${migas}</nav><h1>${esc(o.h1)}</h1><p>${esc(o.resumen)}</p>${datos}${secciones}${preguntas}${fuente}</main></div>`;
 }
 
 const breadcrumb = (migas: Miga[]) => ({
@@ -213,6 +231,19 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
   const hoy = index.generatedAt.slice(0, 10);
   const fuente = (id: string) => index.sources.find((s) => s.id === id);
   const lastFetch = (id: string) => fuente(id)?.raw.lastFetch?.slice(0, 10) ?? hoy;
+  // Fechas del sitemap: la de la última descarga de las fuentes de cada página, nunca la del build. Una fecha que
+  // cambia sin que cambie la página le resta confianza al sitemap (docs/procesos/web.md, «SEO y GEO»).
+  const newestFetch = (...ids: string[]) =>
+    ids
+      .map((id) => fuente(id)?.raw.lastFetch?.slice(0, 10))
+      .filter((d): d is string => !!d)
+      .sort()
+      .at(-1) ?? hoy;
+  const siteUpdated = newestFetch(...index.sources.map((s) => s.id));
+  const officialsUpdated = newestFetch("legislatura", "autoridades", "etica-publica");
+  const partiesUpdated = newestFetch("junta-electoral", "legislatura", "autoridades");
+  const governmentUpdated = newestFetch("designaciones", "boletin-oficial", "compras-ocds", "etica-publica", "lrf-personal");
+  const municipalitiesUpdated = newestFetch("municipios-lrf", "poblacion", "hacienda-participacion-municipal", "junta-electoral");
   const paginas: Pagina[] = [];
 
   const estatica = (path: string, o: Omit<Pagina, "path" | "title" | "description" | "og"> & { figura: string; bajada: string }) => {
@@ -273,7 +304,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
       ],
       secciones: [{ titulo: "Secciones", items: NAV.map(([href, texto]) => ({ texto, href })) }],
     }),
-    lastmod: hoy,
+    lastmod: siteUpdated,
     prioridad: 1,
   });
 
@@ -556,7 +587,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         }))
         .filter((g) => g.items.length),
     }),
-    lastmod: hoy,
+    lastmod: siteUpdated,
     prioridad: 0.7,
   });
 
@@ -592,7 +623,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
       resumen:
         "Armá una nota formal de acceso a la información pública para cualquiera de los 18 municipios de Mendoza o para un organismo de la provincia, completala en la página y descargala en PDF para presentarla. Tus datos no salen de tu dispositivo.",
     }),
-    lastmod: hoy,
+    lastmod: siteUpdated,
     prioridad: 0.7,
   });
 
@@ -614,7 +645,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
       resumen:
         "Elegí tu municipio y qué querés mostrar: qué datos publica, uno que no publica, cuánta plata recibe de la Provincia, en qué gasta o cuántas personas trabajan. Descargalo en PDF para imprimir o como imagen para WhatsApp e Instagram, con su fuente y un código QR.",
     }),
-    lastmod: hoy,
+    lastmod: siteUpdated,
     prioridad: 0.6,
   });
 
@@ -655,7 +686,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         "Mendoza Transparente reúne los datos públicos de la provincia de Mendoza y los ordena para que cualquier persona pueda entender en qué se gasta la plata, quién decide y qué falta publicar. Cada número enlaza a su fuente oficial.",
       secciones: [{ titulo: "Glosario", items: GLOSSARY.map((g) => ({ texto: `${g.term}: ${g.definition}` })) }],
     }),
-    lastmod: hoy,
+    lastmod: siteUpdated,
     prioridad: 0.7,
   });
 
@@ -754,7 +785,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
       resumen:
         "Registrá los pedidos de acceso a la información pública que presentaste en Mendoza (Ley 9070) con su número de trámite, contanos qué te respondieron, reportá errores o sugerí datos. Publicamos cuántos pedidos hay y cuánto responde el Estado.",
     }),
-    lastmod: hoy,
+    lastmod: siteUpdated,
     prioridad: 0.6,
   });
 
@@ -778,7 +809,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         { titulo: "Fuentes", items: index.sources.map((s) => ({ texto: `${s.nombre} (${s.organismo})`, href: `/datos/${s.id}` })) },
       ],
     }),
-    lastmod: hoy,
+    lastmod: siteUpdated,
     prioridad: 0.5,
   });
 
@@ -815,7 +846,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
           .map((p) => ({ texto: `${p.nombre}, ${p.cargo}`, href: `/funcionarios/${p.role}/${p.slug}` })),
       })),
     }),
-    lastmod: hoy,
+    lastmod: officialsUpdated,
     prioridad: 0.9,
   });
 
@@ -871,7 +902,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         ],
         fuente: { nombre: "Junta Electoral de Mendoza y Oficina de Ética Pública" },
       }),
-      lastmod: hoy,
+      lastmod: newestFetch("junta-electoral", "etica-publica"),
       prioridad: 0.7,
     });
   }
@@ -948,11 +979,14 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
     });
   }
 
-  // One page per role: /funcionarios/diputados-provinciales
+  // Una página por cargo: /funcionarios/diputados-provinciales
   for (const [key, role] of Object.entries(ROLES)) {
     const people = funcionarios.personas.filter((p) => p.grupo === key);
     if (!people.length) continue;
     const path = `/funcionarios/${role.slug}`;
+    // Las dos cámaras de la Legislatura responden primero cuántos son y de qué bloque (src/chamber-summary.ts).
+    const chamber = key === "diputados_provincial" || key === "senado_provincial" ? chamberSummary(key, funcionarios.personas) : null;
+    const preguntas = chamber ? faqPairs(chamber.questions) : undefined;
     const migas: Miga[] = [
       ["/", "Inicio"],
       ["/funcionarios", "Funcionarios"],
@@ -960,8 +994,8 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
     ];
     paginas.push({
       path,
-      title: titulo(role.title),
-      description: descripcion(role.description),
+      title: titulo(chamber?.seoTitle ?? role.title),
+      description: descripcion(chamber?.description ?? role.description),
       og: {
         slug: `cargo-${role.slug}`,
         eyebrow: "FUNCIONARIOS",
@@ -969,22 +1003,24 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         figura: `${people.length} ${people.length === 1 ? "persona" : "personas"}`,
         bajada: role.description,
       },
-      ld: [breadcrumb(migas)],
+      ld: preguntas ? [breadcrumb(migas), faq(preguntas)] : [breadcrumb(migas)],
       html: cuerpo({
         migas,
         h1: role.title,
-        resumen: role.description,
+        resumen: chamber?.intro ?? role.description,
+        preguntas,
         secciones: [
           {
             titulo: role.title,
             items: people.map((p) => ({
-              texto: `${p.nombre}, ${[p.cargo, p.bloque ?? p.partido, p.seccion].filter(Boolean).join(", ")}`,
+              // En las cámaras el cargo es el título de la página: repetirlo («Diputado/a provincial») en cada fila no suma.
+              texto: `${p.nombre}, ${[chamber ? null : p.cargo, p.bloque ?? p.partido, p.seccion].filter(Boolean).join(", ")}`,
               href: `/funcionarios/${p.role}/${p.slug}`,
             })),
           },
         ],
       }),
-      lastmod: hoy,
+      lastmod: officialsUpdated,
       prioridad: 0.8,
     });
   }
@@ -993,12 +1029,10 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
     const path = `/funcionarios/${p.role}/${p.slug}`;
     const lugar = officialPlace(p);
     const filiacion = p.partido ?? p.bloque;
-    const bienes = p.ddjj
-      ? `Declaró inmuebles y vehículos a su nombre por ${pesos(p.ddjj.totalBienes)} (pesos a valor fiscal, menor al de mercado; ${p.ddjj.inmuebles} inmuebles y ${p.ddjj.rodados} vehículos). Los montos de cuentas y otros bienes no se publican.`
-      : "";
-    const sueldo = p.remuneracion.length ? `Cobra ${pesos(p.remuneracion[0]!.monto)} brutos por mes.` : "Su sueldo no está publicado.";
     // El mismo resumen que muestra la ficha debajo del nombre (src/summaries.ts).
     const resumen = officialSummary(p);
+    // Las mismas preguntas que muestra la ficha en React (src/official-questions.ts).
+    const questions = officialQuestions(p);
     const migas: Miga[] = [
       ["/", "Inicio"],
       ["/funcionarios", "Funcionarios"],
@@ -1020,7 +1054,8 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
     paginas.push({
       path,
       title: titulo(
-        `${p.nombre}: ${p.grupo === "intendentes" ? `intendente de ${p.organismo}` : recortar(p.cargo.replace(/\s*\(.*\)$/, ""), 30)}`,
+        officialSeoTitle(p) ??
+          `${p.nombre}: ${p.grupo === "intendentes" ? `intendente de ${p.organismo}` : recortar(p.cargo.replace(/\s*\(.*\)$/, ""), 30)}`,
       ),
       description: descripcion(resumen),
       og: {
@@ -1044,22 +1079,14 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
           description: resumen,
         },
         breadcrumb(migas),
-        faq([
-          [`¿Quién es ${p.nombre}?`, resumen],
-          [
-            `¿Cuánto gana ${p.nombre}?`,
-            p.remuneracion.length
-              ? sueldo
-              : "Su sueldo no está publicado en ningún sitio oficial. Se puede pedir con la Ley 9070 de Acceso a la Información Pública.",
-          ],
-          ...(p.ddjj ? ([[`¿Qué patrimonio declaró ${p.nombre}?`, bienes]] as [string, string][]) : []),
-        ]),
+        faq(faqPairs(questions)),
       ],
       html: cuerpo({
         migas,
         h1: `${p.nombre}, ${lugar}`,
         resumen,
         datos,
+        preguntas: faqPairs(questions),
         secciones: [
           ...(p.party
             ? [{ titulo: "Partido, frente o bloque", items: [{ texto: filiacion ?? p.party.name, href: `/partidos/${p.party.slug}` }] }]
@@ -1097,7 +1124,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
           url: p.fuenteUrl,
         },
       }),
-      lastmod: p.ddjj?.fecha ?? hoy,
+      lastmod: p.ddjj?.fecha ?? officialsUpdated,
       prioridad: 0.7,
     });
   }
@@ -1146,7 +1173,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         ],
         fuente: { nombre: "Legislatura de Mendoza, Gobierno de Mendoza y Junta Electoral de Mendoza" },
       }),
-      lastmod: hoy,
+      lastmod: partiesUpdated,
       prioridad: 0.8,
     });
 
@@ -1268,8 +1295,10 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
           ],
           fuente: { nombre: "Legislatura de Mendoza, Gobierno de Mendoza y Junta Electoral de Mendoza" },
         }),
-        lastmod: hoy,
+        lastmod: partiesUpdated,
         prioridad: x.inOffice ? 0.7 : 0.5,
+        // Los partidos sin cargos en funciones casi no tienen contenido propio: se indexan los que hoy gobiernan o legislan.
+        indexar: x.inOffice > 0,
       });
     }
   }
@@ -1305,7 +1334,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         ],
         fuente: { nombre: "Ley de Responsabilidad Fiscal (anexo 19), Oficina de Ética Pública y COMPR.AR" },
       }),
-      lastmod: hoy,
+      lastmod: governmentUpdated,
       prioridad: 0.8,
     });
   }
@@ -1409,7 +1438,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         ],
         fuente: { nombre: "Ley de Responsabilidad Fiscal (anexo 19), Oficina de Ética Pública, COMPR.AR y Boletín Oficial" },
       }),
-      lastmod: hoy,
+      lastmod: governmentUpdated,
       prioridad: 0.7,
     });
   }
@@ -1442,16 +1471,16 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         },
       ],
     }),
-    lastmod: hoy,
+    lastmod: municipalitiesUpdated,
     prioridad: 0.8,
   });
 
   for (const m of municipios) {
     const path = `/municipios/${m.slug}`;
     const c = m.coparticipacion;
-    const resumen = `${m.nombre} es uno de los 18 departamentos de Mendoza, con ${nf.format(m.poblacion.actual)} habitantes estimados (${m.poblacion.puesto}.º de la provincia).${
-      m.intendente ? ` Su intendente es ${m.intendente.nombre}${m.intendente.partido ? ` (${m.intendente.partido})` : ""}.` : ""
-    }${c ? ` En ${c.anio} recibió ${pesos(c.perCapita)} de coparticipación por habitante, ${c.puesto}.º entre los 18.` : ""}`;
+    // La misma respuesta y las mismas preguntas que la ficha en React (src/municipality-summary.ts).
+    const summary = municipalitySummary(m);
+    const resumen = summary.intro;
     const migas: Miga[] = [
       ["/", "Inicio"],
       ["/municipios", "Municipios"],
@@ -1459,7 +1488,8 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
     ];
     paginas.push({
       path,
-      title: titulo(`${m.nombre}, Mendoza: intendente, habitantes y coparticipación`),
+      // «Habitantes» primero: es lo que más se busca de cada municipio («cuántos habitantes tiene San Martín»).
+      title: titulo(`${m.nombre}: habitantes, intendente y coparticipación`),
       description: descripcion(resumen),
       og: {
         slug: `municipio-${m.slug}`,
@@ -1494,33 +1524,13 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
             : {}),
         },
         breadcrumb(migas),
-        faq([
-          ...(m.intendente
-            ? ([
-                [
-                  `¿Quién es el intendente de ${m.nombre}?`,
-                  `${m.intendente.nombre}${m.intendente.partido ? `, de ${m.intendente.partido}` : ""}${m.intendente.mandatoHasta ? `, con mandato hasta ${m.intendente.mandatoHasta}` : ""}.`,
-                ],
-              ] as [string, string][])
-            : []),
-          [
-            `¿Cuántos habitantes tiene ${m.nombre}?`,
-            `${nf.format(m.poblacion.actual)} habitantes estimados (INDEC). En el Censo 2022 tenía ${nf.format(m.poblacion.censo2022)}.`,
-          ],
-          ...(c
-            ? ([
-                [
-                  `¿Cuánta coparticipación recibe ${m.nombre}?`,
-                  `${pesos(c.real)} en ${c.anio} (en pesos de ${c.referencia}), ${pesos(c.perCapita)} por habitante.`,
-                ],
-              ] as [string, string][])
-            : []),
-        ]),
+        faq(faqPairs(summary.questions)),
       ],
       html: cuerpo({
         migas,
         h1: `${m.nombre}, Mendoza: datos públicos del municipio`,
         resumen,
+        preguntas: faqPairs(summary.questions),
         datos: [
           ["Habitantes", `${nf.format(m.poblacion.actual)} (Censo 2022: ${nf.format(m.poblacion.censo2022)})`],
           ["Crecimiento 2010–2022", `${nf1.format(m.poblacion.variacion)} %`],
@@ -1571,7 +1581,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         ],
         fuente: { nombre: "Ministerio de Hacienda, INDEC y Junta Electoral de Mendoza" },
       }),
-      lastmod: hoy,
+      lastmod: municipalitiesUpdated,
       prioridad: 0.8,
     });
   }
@@ -1953,6 +1963,8 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
   }
 
   // ---------------------------------------------------------------- proveedores y organismos
+  // Responde primero a quién le compra más el Estado, con su fecha de corte (src/suppliers-summary.ts).
+  const suppliers = suppliersSummary(proveedores);
   estatica("/proveedores", {
     figura: `${proveedores.length} empresas`,
     bajada: "Las empresas que más contratos ganaron con el Estado de Mendoza, con cada adjudicación.",
@@ -1961,6 +1973,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         ["/", "Inicio"],
         ["/proveedores", "Proveedores del Estado"],
       ]),
+      faq(faqPairs(suppliers.questions)),
     ],
     html: cuerpo({
       migas: [
@@ -1968,8 +1981,8 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         ["/proveedores", "Proveedores del Estado"],
       ],
       h1: "Proveedores del Estado de Mendoza",
-      resumen:
-        "Las empresas que le venden al Estado provincial de Mendoza: cuánto ganaron en contrataciones, en cuántos procesos y qué organismos les compran.",
+      resumen: suppliers.intro,
+      preguntas: faqPairs(suppliers.questions),
       secciones: [
         {
           titulo: "Empresas con más adjudicaciones",
@@ -2041,8 +2054,10 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         ],
         fuente: { nombre: "COMPR.AR Mendoza y Registro Nacional de Sociedades", url: fuente("compras-ocds")?.url },
       }),
-      lastmod: p.ultima ?? hoy,
+      lastmod: p.ultima ?? lastFetch("compras-ocds"),
       prioridad: 0.6,
+      // Con pocos procesos, la ficha es un nombre y dos cifras: existe y se enlaza, pero no se ofrece a los buscadores.
+      indexar: p.procesos >= SUPPLIER_INDEX_MIN_PROCESSES,
     });
   }
 
@@ -2147,7 +2162,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
       secciones: [{ titulo: "Leyes", items: leyes.map((l) => ({ texto: `Ley ${l.numero}: ${l.titulo}`, href: `/leyes/${l.numero}` })) }],
       fuente: { nombre: "Boletín Oficial de la Provincia de Mendoza", url: fuente("boletin-oficial")?.url },
     }),
-    lastmod: leyes[0]?.publicada ?? hoy,
+    lastmod: leyes[0]?.publicada ?? lastFetch("boletin-oficial"),
     prioridad: 0.8,
   });
 
@@ -2221,7 +2236,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         ],
         fuente: { nombre: "Boletín Oficial de la Provincia de Mendoza", url: l.urlPdf ?? fuente("boletin-oficial")?.url },
       }),
-      lastmod: l.publicada ?? hoy,
+      lastmod: l.publicada ?? lastFetch("boletin-oficial"),
       prioridad: 0.6,
     });
   }
@@ -2290,6 +2305,8 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
       }),
       lastmod: (s.raw.lastFetch ?? index.generatedAt).slice(0, 10),
       prioridad: 0.4,
+      // /poblacion responde «población de Mendoza»; la ficha de la fuente competía con ella por la misma búsqueda.
+      indexar: s.id !== "poblacion",
     });
   }
 

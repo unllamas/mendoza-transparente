@@ -133,7 +133,9 @@ Objetivo: que la gente encuentre el sitio cuando busca "intendente de Maipú", "
 - `og`: la imagen para compartir con su cifra principal.
 - `ld`: datos estructurados schema.org. `Person` para funcionarios, `Organization` para proveedores (con CUIT), `GovernmentOrganization` para organismos y municipalidades, `AdministrativeArea` para departamentos, `Legislation` para leyes y `Dataset` para fuentes. Además, `BreadcrumbList` en todas y `FAQPage` con las preguntas que la gente hace ("¿Quién es el intendente de…?", "¿Cuánto gana…?").
 - `html`: el contenido principal escrito (h1, resumen en una oración con los datos clave, tabla de datos, links a páginas relacionadas y fuente).
-- `lastmod` y `prioridad` para el sitemap.
+- `lastmod` y `prioridad` para el sitemap. `lastmod` es la fecha de la fuente (`lastFetch(id)`) o del dato, nunca la del build: una fecha que cambia sin que cambie la página le resta confianza al sitemap.
+
+**Responder primero.** Una página que la gente busca con una pregunta («¿cuántos diputados tiene Mendoza?», «¿de qué partido es…?») abre con la respuesta y un dato concreto, antes que la lista. Las preguntas frecuentes van visibles, con la pregunta como título (`h3` en una sección «Preguntas frecuentes»), y las mismas en el `FAQPage`: nunca preguntas en el JSON-LD que la página no muestra. El texto se arma una sola vez, para el HTML y para React (`src/chamber-summary.ts` en las cámaras, `src/municipality-summary.ts` en los municipios y `src/official-questions.ts` en las fichas de funcionarios), y se muestra con `FaqSection` (`src/components/faq-section.tsx`). Las preguntas salen de las consultas reales de Search Console; ver [Recuperar las búsquedas de Google](../planes/recuperar-busquedas.md).
 
 **Qué genera `bun run build`:**
 
@@ -143,7 +145,8 @@ Objetivo: que la gente encuentre el sitio cuando busca "intendente de Maipú", "
   - `404.html`, la app sin contenido y con `noindex`: Cloudflare la sirve con código 404 para las rutas sin HTML propio, y React igual resuelve la ruta.
   - Un HTML por ruta (`dist/leyes/9735.html`, `dist/municipios/capital.html`…) con meta tags, Open Graph, Twitter, canonical, hreflang y JSON-LD, y el `html` de la página dentro de `#root`. Así buscadores, redes y motores de IA leen el contenido sin ejecutar JavaScript; React lo reemplaza al cargar. Van como `ruta.html` (no `ruta/index.html`) para que Cloudflare Pages las sirva sin barra final.
   - Una imagen para compartir por página (`dist/og/*.webp`), en Inter (incluida en `scripts/fonts/`). De fondo lleva la ilustración de Mendoza de la portada (`public/fondos/portada.webp`) con un velo blanco detrás del texto, como el hero: el título en negro, la cifra en el azul de la marca y la bajada en gris. Se dibuja con resvg y se guarda en WebP al 80 % con `Bun.Image`, sin dependencias: cada una pesa unos 50 KB (WhatsApp no muestra las de más de 300 KB) y las 889 se generan en un minuto, porque la conversión a WebP corre en paralelo con el dibujo de la siguiente. El título y la bajada se cortan en líneas parejas (`wrap()`), nunca con una palabra sola en la última. Si cambia el diseño, subir `OG_DESIGN` en `scripts/seo.ts` para que las redes las vuelvan a pedir.
-  - `sitemap.xml` con la fecha real de cada página.
+  - `sitemap.xml`, un índice con un sitemap por tipo de página (`sitemap-funcionarios.xml`, `sitemap-proveedores.xml`…), cada página con la fecha de sus fuentes. Search Console muestra la indexación de cada tipo por separado.
+  - Las páginas con `indexar: false` llevan `noindex, follow` y no van al sitemap: existen y se enlazan, pero no se ofrecen a los buscadores hasta que tengan contenido propio (por ejemplo, proveedores con menos de 10 procesos y partidos sin cargos en funciones).
   - `robots.txt` que permite explícitamente a los buscadores y a los robots de IA: los datos son públicos y queremos que nos citen.
   - `llms.txt` ([llmstxt.org](https://llmstxt.org)), un índice del sitio pensado para modelos de lenguaje.
 - `index.html` lleva las etiquetas geográficas: `geo.region` AR-M, `geo.placename`, `geo.position` e `ICBM`.
@@ -323,6 +326,20 @@ Cada push a `main` publica solo, incluidos los commits automáticos de datos. A 
 - Analítica: PostHog en un proyecto propio, separado de cualquier otra organización (`.env.production`).
 
 **Buscadores:** Google Search Console verifica el dominio con `apps/web/public/google9fb9587f2a5c020a.html`, servido por la función `functions/google9fb9587f2a5c020a.html.ts`: Pages redirige `/x.html` a `/x`, y la verificación necesita la URL exacta. No hay que borrarlos, porque Google vuelve a revisar el archivo. Después de verificar, enviar `https://mendoza-transparente.com/sitemap.xml`.
+
+### Buscadores, cada lunes
+
+Junto con la corrida manual de los lunes (`bun run actualizar`), unos 20 minutos:
+
+1. **Search Console → Rendimiento:** comparar la semana con la anterior, por página y por consulta, y exportar las dos tablas. Una página en los puestos 4 a 20 con muchas impresiones y casi ningún clic va a la cola: su título y su primera oración se reescriben con la consulta real, y la pregunta se suma a sus preguntas frecuentes.
+2. **Preguntas largas:** filtro de consulta con la expresión regular `^(?:\S+\s+){7,}\S+$` (8 palabras o más). Son las mismas preguntas que la gente le hace a ChatGPT; las que tienen impresiones y no tienen respuesta en la página van a la cola.
+3. **Indexación:** las páginas indexadas de cada sitemap (`sitemap-funcionarios.xml`, `sitemap-proveedores.xml`…). Si un tipo baja, revisar su criterio de `indexar`.
+4. **Enlaces internos:** de 3 a 5 por semana hacia páginas en los puestos 4 a 15, con la consulta real como texto del link. Antes de editar, una tabla con origen, texto del link, destino y posición del destino.
+5. **Al publicar** una página nueva o mejorada: Search Console → Inspección de URL → Solicitar indexación.
+6. **Bing Webmaster Tools:** rendimiento y el informe de rendimiento en IA.
+7. **`/novedades`:** lo que se cambió en la semana (skill `novedades`).
+
+El plan con el diagnóstico y las etapas está en [Recuperar las búsquedas de Google](../planes/recuperar-busquedas.md).
 
 **Antes de abrir al público:**
 1. Dominio propio en Cloudflare, con proxy activado (nube naranja).
