@@ -106,8 +106,10 @@ describe("assistant usage", () => {
   });
 
   test("the panel serves it, and a price list that fails does not break it", async () => {
-    await answer("a", "2026-10-27T10:00:00Z");
-    await call("a", "2026-10-27T10:00:00Z", { cost: 0.002 });
+    // El panel calcula con la hora real: la respuesta tiene que caer dentro de los últimos USAGE_DAYS días.
+    const recent = new Date(Date.now() - 3_600_000).toISOString();
+    await answer("a", recent);
+    await call("a", recent, { cost: 0.002 });
     const res = await handlePanel(
       new Request("https://panel.example.com/api/panel/assistant/usage"),
       db,
