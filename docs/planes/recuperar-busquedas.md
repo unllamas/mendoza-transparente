@@ -121,7 +121,16 @@ Aplicado: campo `indexar`, proveedores con 10 procesos o más (quedan 147 de 203
 5. **Sitemaps por tipo** (`sitemap-funcionarios.xml`, `sitemap-proveedores.xml`…) bajo un índice. Search Console muestra la indexación de cada uno por separado.
 6. Enviar el sitemap de nuevo en Search Console y en Bing.
 
-### Etapa 2. Responder en las páginas que Google ya muestra (semanas del 7/12 y del 14/12)
+### Etapa 2. Responder en las páginas que Google ya muestra (hecha, 29/11)
+
+Aplicado:
+
+- **Municipios:** la ficha abre con «San Martín tiene … habitantes estimados» y muestra sus preguntas (habitantes, intendente, coparticipación y sección electoral). Antes estaban solo en el JSON-LD, sin verse en la página (`src/municipality-summary.ts`).
+- **Fichas de funcionarios:** «¿De qué partido es…?», «¿quién es?», «¿cuánto gana?» y «¿qué declaró?», visibles y en el `FAQPage`. Los legisladores llevan el título «Janina Ortiz: de qué partido es y qué declaró» (`src/official-questions.ts`).
+- **Componente compartido:** `FaqSection` (`src/components/faq-section.tsx`).
+- **Páginas de datos:** las 30 tenían el título cortado con «…». Ahora, si el nombre no entra, se saca la aclaración entre paréntesis.
+
+Queda para la etapa 6, guiado por las consultas nuevas: el bloque «Trayectoria» y las páginas de temas con preguntas en el JSON-LD que no se ven (`/poblacion`, `/coparticipacion`, `/empleo-publico`).
 
 Las páginas de los puestos 4 a 20 de la lista de arriba, de a una por día y con la consulta real como guía:
 
@@ -135,7 +144,20 @@ Las páginas de los puestos 4 a 20 de la lista de arriba, de a una por día y co
 - **Páginas de datos** (`/datos/boletin-oficial`, `/datos/legislatura`): título y primer párrafo según la consulta que ya reciben.
 - **Títulos y descripciones:** hasta 60 y 160 caracteres, con la consulta al principio, alineados con el H1 (ya lo controla `titulo()` en `scripts/paginas.ts`).
 
-### Etapa 3. Portal de actualizaciones (desde la semana del 7/12, sin fin)
+### Etapa 3. Portal de actualizaciones (en marcha desde el 29/11, sin fin)
+
+Aplicado el 29/11:
+
+- **`/novedades`** vuelve a salir con la semana del 23/11. Cuenta lo de esta etapa y los resúmenes del #179, que se habían publicado sin entrada. La semana del 2/11 no tuvo nada visible para la gente y la del 9/11 se sumó a esta.
+- **`dateModified`** en cada página: un `WebPage` en el JSON-LD con la fecha de sus fuentes, la misma del sitemap (`scripts/seo.ts`).
+- **Confianza:** ya estaba cubierta por `/como-leer` (para qué sirve el sitio, independiente y apartidario, cómo avisar un error) y el pie. Queda a decidir si se suma quién lo hace.
+
+Falta, y lo hace una persona:
+
+- **Activar Crawler Hints** en Cloudflare (*Caching → Configuration → Crawler Hints*). Es gratis y avisa a Bing por IndexNow cuando cambia una página. No hay una API documentada, así que no se tocó desde el código.
+- **«Qué cambió»** por sección, a partir de `scripts/data-changes.ts`. Mientras tanto, lo cuenta `/novedades`.
+
+Plan original de la etapa:
 
 Que Google y la gente vean un sitio vivo, sin mover fechas en falso:
 
@@ -146,7 +168,11 @@ Que Google y la gente vean un sitio vivo, sin mover fechas en falso:
 5. **Confianza (E-E-A-T):** en cada ficha, la fuente con su fecha y un link a la metodología (`/como-leer`). Una página «Quiénes somos», que hoy no existe (puede ser una sección de `/como-leer`), con quién lo hace, cómo se financia y cómo se corrigen los errores, con la misma oración que describe el proyecto en GitHub y en las redes (lista, puntos 13 y 14).
 6. **Ritmo:** las páginas que importan se revisan cada 30 a 90 días, aunque no cambien los datos.
 
-### Etapa 4. Datos que solo tenemos nosotros (semanas del 14/12 y del 21/12)
+### Etapa 4. Datos que solo tenemos nosotros (empezada el 29/11)
+
+Aplicado: `/proveedores` abre con cuánto ganaron las empresas con ficha y cuál ganó más, con la fecha de corte de COMPR.AR. Suma preguntas frecuentes: las 3 primeras y cuánto suman las 10 primeras, de dónde salen los datos y qué empresas entran (`src/suppliers-summary.ts`). Para no sumar páginas finas, los cruces van en los hubs que ya existen. Siguen `/coparticipacion` y `/municipios` (qué municipios publican su presupuesto).
+
+Plan original de la etapa:
 
 Páginas que responden con un ranking o un cruce y una tabla, la fuente y la fecha («a partir de diciembre de 2026»):
 
@@ -159,9 +185,18 @@ Son las páginas que otros sitios y los motores de IA pueden citar. Siguen las r
 
 ### Etapa 5. Enlaces internos, una vez por semana
 
+Primera pasada (29/11), con las preguntas frecuentes:
+
+- cámara → partidos;
+- ficha de funcionario → su partido;
+- municipio → población, su intendente, coparticipación y diputados;
+- proveedores → la fuente.
+
+Las siguientes, cada lunes, con la tabla de abajo.
+
 Con el exporte de Search Console, una tabla **origen → texto del link → destino → posición del destino**, revisada antes de editar. Se suman 3 a 5 links por semana hacia páginas en las posiciones 4 a 15, con la consulta real como texto del link. Ejemplos: municipio ↔ sus legisladores, legislador ↔ partido ↔ sección electoral, organismo ↔ sus proveedores.
 
-### Etapa 6. Medir y repetir (cada lunes, junto con la corrida manual)
+### Etapa 6. Medir y repetir (cada lunes, junto con la corrida manual; proceso en `docs/procesos/web.md#buscadores-cada-lunes`)
 
 - **Search Console:** posición e impresiones por sección, indexadas por sitemap y las consultas nuevas en los puestos 4 a 20. Se exportan las mismas tablas que el 29/11.
 - **Preguntas largas** (8 palabras o más): filtro por consulta con la expresión regular `^(?:\S+\s+){7,}\S+$`. Son las mismas preguntas que la gente le hace a ChatGPT; las que tienen impresiones y casi ningún clic van a la cola de la etapa 2.

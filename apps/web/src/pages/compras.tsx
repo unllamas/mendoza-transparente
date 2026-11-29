@@ -20,6 +20,7 @@ import { ColumnChart } from "@/charts/column-chart.tsx";
 import { Breadcrumbs, WithBreadcrumbs } from "@/components/breadcrumbs.tsx";
 import { useDetail } from "@/components/detail-sheet.tsx";
 import { EntityColumns } from "@/components/entity-columns.tsx";
+import { FaqSection } from "@/components/faq-section.tsx";
 import { ListSearch } from "@/components/list-search.tsx";
 import { FuentesOficiales } from "@/components/official-sources.tsx";
 import { Proveedor } from "@/components/purchase-detail.tsx";
@@ -27,6 +28,7 @@ import { ShareButton } from "@/components/share-button.tsx";
 import { formatDate, formatNumber, limpiarOrganismo, normalizeText } from "@/lib.ts";
 import { slugProveedor } from "@/slug.ts";
 import { agencySummary, supplierSummary } from "@/summaries.ts";
+import { suppliersSummary } from "@/suppliers-summary.ts";
 import type { ProveedorDetalle } from "@/types.ts";
 import { useUrlText } from "@/url-state.ts";
 
@@ -49,6 +51,8 @@ export function ProveedoresPage() {
   const proveedores = proveedoresRoute.useLoaderData();
   const [q, setQ] = useUrlText("q");
   const [mostrar, setMostrar] = useState(PAGINA);
+  // La respuesta con el dato va arriba, igual que en el HTML prerenderizado (src/suppliers-summary.ts).
+  const summary = useMemo(() => suppliersSummary(proveedores), [proveedores]);
   const visibles = useMemo(() => {
     const n = normalizeText(q.trim());
     return n ? proveedores.filter((p) => normalizeText(`${p.nombre} ${p.cuit}`).includes(n)) : proveedores;
@@ -57,7 +61,7 @@ export function ProveedoresPage() {
   return (
     <div className="flex flex-col gap-10">
       <PageHeader action={<ShareButton />} icon={RiBuilding2Line} topic="Proveedores" title="¿A quiénes les compra el Estado?">
-        Las empresas que más le vendieron al Gobierno de Mendoza, ordenadas por lo que se les adjudicó.
+        {summary.intro}
       </PageHeader>
       <div className="flex flex-col gap-4">
         <ListSearch
@@ -92,6 +96,7 @@ export function ProveedoresPage() {
         {mostrar < visibles.length && <VerMas onClick={() => setMostrar((n) => n + PAGINA)} />}
       </div>
 
+      <FaqSection items={summary.questions} trackId="suppliers.faq.link" />
       <FuentesOficiales ids={FUENTES} />
     </div>
   );

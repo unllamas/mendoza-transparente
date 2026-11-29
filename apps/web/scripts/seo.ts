@@ -32,6 +32,22 @@ const jsonLd = (o: unknown) => JSON.stringify(o).replace(/</g, "\\u003c");
 
 // ---------------------------------------------------------------- HTML
 
+/**
+ * La página como `WebPage`, con su fecha de actualización (`dateModified`): la de las fuentes de la página, la misma
+ * del sitemap, nunca la del build. Los buscadores y los motores de IA la usan para saber qué tan al día está el dato.
+ */
+function webPage(p: Pagina): Record<string, unknown> {
+  return {
+    "@type": "WebPage",
+    url: canonicalUrl(p.path),
+    name: p.title,
+    inLanguage: "es-AR",
+    dateModified: p.lastmod.slice(0, 10),
+    isPartOf: { "@id": `${SITE_URL}/#website` },
+    publisher: { "@id": `${SITE_URL}/#organization` },
+  };
+}
+
 function headTags(p: Pagina): string {
   const { path, title, description } = p;
   const url = canonicalUrl(path);
@@ -61,7 +77,9 @@ function headTags(p: Pagina): string {
     `<meta name="twitter:description" content="${esc(description)}" />`,
     `<meta name="twitter:image" content="${image}" />`,
     `<meta property="og:image:alt" content="${esc(`${p.og.titulo}: ${p.og.figura}`)}" />`,
-    ...p.ld.map((o) => `<script type="application/ld+json">${jsonLd({ "@context": "https://schema.org", ...o })}</script>`),
+    ...[...p.ld, webPage(p)].map(
+      (o) => `<script type="application/ld+json">${jsonLd({ "@context": "https://schema.org", ...o })}</script>`,
+    ),
   ];
   return lines.map((l) => `    ${l}`).join("\n");
 }

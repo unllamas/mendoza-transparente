@@ -46,5 +46,6 @@ Fuentes completas: `docs/procesos/web.md` (Publicar), `participacion.md` y `anal
 
 ## Search Console y redes
 
-- **Google:** el sitemap ya está enviado. Bing Webmaster Tools se importa desde Search Console.
+- **Google:** `sitemap.xml` es un índice con un sitemap por tipo, ya enviado. Bing Webmaster Tools se importa desde Search Console.
+- **Cada lunes:** el repaso de buscadores de `docs/procesos/web.md#buscadores-cada-lunes` (consultas en los puestos 4 a 20, preguntas largas, indexación por sitemap, enlaces internos y `/novedades`).
 - **Imágenes para compartir:** están versionadas (`?v=<hash>`), así que alcanza con publicar.
