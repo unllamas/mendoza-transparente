@@ -41,4 +41,4 @@ grep -o '<title>[^<]*' dist/<ruta>.html
 ```
 
 - **Al compartir:** WhatsApp guarda la previsualización vieja. Probar con `?v=1` o refrescar en https://developers.facebook.com/tools/debug/.
-- **Search Console:** está verificado con `public/google9fb9587f2a5c020a.html`, que se sirve con la función homónima en `functions/` porque Pages redirige `.html`. No borrar ninguno de los dos.
+- **Search Console:** está verificado con `public/google9fb9587f2a5c020a.html`, que se sirve con la función homónima en `functions/` porque Pages redirige `.html`. No borrar ninguno de los dos. Bing verifica con `public/BingSiteAuth.xml`, que tampoco se borra.
