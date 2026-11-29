@@ -1,0 +1,18 @@
+# Novedades de la semana del lunes 23 de noviembre de 2026. Proceso: docs/procesos/novedades.md
+# Incluye los resúmenes de las fichas (#179), publicados el 15/11 sin entrada propia.
+titulo: Respuestas directas en cada ficha
+bajada: Cada ficha responde primero lo que más se pregunta, con el dato y su fuente.
+cambios: https://github.com/unllamas/mendoza-transparente/compare/2026-11-15...2026-11-29
+novedades:
+  - titulo: Quiénes son los diputados y senadores
+    texto: Cuántas bancas tiene cada cámara, qué bloque es el más grande, cuántos elige cada sección electoral, hasta cuándo dura el mandato y cuánto declararon.
+    link: { texto: Ver los diputados de Mendoza, ruta: /funcionarios/diputados-provinciales }
+  - titulo: De qué partido es cada legislador
+    texto: La ficha de cada funcionario responde de qué partido es, quién es, cuánto gana y qué patrimonio declaró, en preguntas cortas al final.
+    link: { texto: Ver los senadores de Mendoza, ruta: /funcionarios/senadores-provinciales }
+  - titulo: Habitantes e intendente de tu municipio
+    texto: Cada municipio abre con cuántos habitantes tiene, quién lo gobierna y cuánta coparticipación recibe por habitante.
+    link: { texto: Ver los 18 municipios, ruta: /municipios }
+  - titulo: Un resumen escrito en cada ficha
+    texto: Las fichas de funcionarios, proveedores y organismos empiezan con una o dos oraciones que dicen lo principal, con su número.
+    link: { texto: Ver los proveedores del Estado, ruta: /proveedores }

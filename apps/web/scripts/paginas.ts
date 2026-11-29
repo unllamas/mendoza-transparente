@@ -13,11 +13,15 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { chamberSummary } from "../src/chamber-summary.ts";
+import { faqPairs } from "../src/faq.ts";
 import { GLOSSARY } from "../src/glossary.ts";
+import { municipalitySummary } from "../src/municipality-summary.ts";
 import { NO_PUBLICADO_CATEGORIES } from "../src/no-publicado-categories.ts";
+import { officialQuestions, officialSeoTitle } from "../src/official-questions.ts";
 import { datosMeta, ogImageUrl, PAGES, SITE_NAME, SITE_URL, TITLE_SUFFIX } from "../src/seo.ts";
 import { ROLES } from "../src/slug.ts";
 import { agencySummary, officialPlace, officialSummary, pesosText, supplierSummary } from "../src/summaries.ts";
+import { suppliersSummary } from "../src/suppliers-summary.ts";
 import type {
   AgencyDetail,
   AgencySummary,
@@ -982,7 +986,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
     const path = `/funcionarios/${role.slug}`;
     // Las dos cámaras de la Legislatura responden primero cuántos son y de qué bloque (src/chamber-summary.ts).
     const chamber = key === "diputados_provincial" || key === "senado_provincial" ? chamberSummary(key, funcionarios.personas) : null;
-    const preguntas = chamber?.questions.map((q): [string, string] => [q.question, q.answer]);
+    const preguntas = chamber ? faqPairs(chamber.questions) : undefined;
     const migas: Miga[] = [
       ["/", "Inicio"],
       ["/funcionarios", "Funcionarios"],
@@ -1025,12 +1029,10 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
     const path = `/funcionarios/${p.role}/${p.slug}`;
     const lugar = officialPlace(p);
     const filiacion = p.partido ?? p.bloque;
-    const bienes = p.ddjj
-      ? `Declaró inmuebles y vehículos a su nombre por ${pesos(p.ddjj.totalBienes)} (pesos a valor fiscal, menor al de mercado; ${p.ddjj.inmuebles} inmuebles y ${p.ddjj.rodados} vehículos). Los montos de cuentas y otros bienes no se publican.`
-      : "";
-    const sueldo = p.remuneracion.length ? `Cobra ${pesos(p.remuneracion[0]!.monto)} brutos por mes.` : "Su sueldo no está publicado.";
     // El mismo resumen que muestra la ficha debajo del nombre (src/summaries.ts).
     const resumen = officialSummary(p);
+    // Las mismas preguntas que muestra la ficha en React (src/official-questions.ts).
+    const questions = officialQuestions(p);
     const migas: Miga[] = [
       ["/", "Inicio"],
       ["/funcionarios", "Funcionarios"],
@@ -1052,7 +1054,8 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
     paginas.push({
       path,
       title: titulo(
-        `${p.nombre}: ${p.grupo === "intendentes" ? `intendente de ${p.organismo}` : recortar(p.cargo.replace(/\s*\(.*\)$/, ""), 30)}`,
+        officialSeoTitle(p) ??
+          `${p.nombre}: ${p.grupo === "intendentes" ? `intendente de ${p.organismo}` : recortar(p.cargo.replace(/\s*\(.*\)$/, ""), 30)}`,
       ),
       description: descripcion(resumen),
       og: {
@@ -1076,22 +1079,14 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
           description: resumen,
         },
         breadcrumb(migas),
-        faq([
-          [`¿Quién es ${p.nombre}?`, resumen],
-          [
-            `¿Cuánto gana ${p.nombre}?`,
-            p.remuneracion.length
-              ? sueldo
-              : "Su sueldo no está publicado en ningún sitio oficial. Se puede pedir con la Ley 9070 de Acceso a la Información Pública.",
-          ],
-          ...(p.ddjj ? ([[`¿Qué patrimonio declaró ${p.nombre}?`, bienes]] as [string, string][]) : []),
-        ]),
+        faq(faqPairs(questions)),
       ],
       html: cuerpo({
         migas,
         h1: `${p.nombre}, ${lugar}`,
         resumen,
         datos,
+        preguntas: faqPairs(questions),
         secciones: [
           ...(p.party
             ? [{ titulo: "Partido, frente o bloque", items: [{ texto: filiacion ?? p.party.name, href: `/partidos/${p.party.slug}` }] }]
@@ -1483,9 +1478,9 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
   for (const m of municipios) {
     const path = `/municipios/${m.slug}`;
     const c = m.coparticipacion;
-    const resumen = `${m.nombre} es uno de los 18 departamentos de Mendoza, con ${nf.format(m.poblacion.actual)} habitantes estimados (${m.poblacion.puesto}.º de la provincia).${
-      m.intendente ? ` Su intendente es ${m.intendente.nombre}${m.intendente.partido ? ` (${m.intendente.partido})` : ""}.` : ""
-    }${c ? ` En ${c.anio} recibió ${pesos(c.perCapita)} de coparticipación por habitante, ${c.puesto}.º entre los 18.` : ""}`;
+    // La misma respuesta y las mismas preguntas que la ficha en React (src/municipality-summary.ts).
+    const summary = municipalitySummary(m);
+    const resumen = summary.intro;
     const migas: Miga[] = [
       ["/", "Inicio"],
       ["/municipios", "Municipios"],
@@ -1493,7 +1488,8 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
     ];
     paginas.push({
       path,
-      title: titulo(`${m.nombre}, Mendoza: intendente, habitantes y coparticipación`),
+      // «Habitantes» primero: es lo que más se busca de cada municipio («cuántos habitantes tiene San Martín»).
+      title: titulo(`${m.nombre}: habitantes, intendente y coparticipación`),
       description: descripcion(resumen),
       og: {
         slug: `municipio-${m.slug}`,
@@ -1528,33 +1524,13 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
             : {}),
         },
         breadcrumb(migas),
-        faq([
-          ...(m.intendente
-            ? ([
-                [
-                  `¿Quién es el intendente de ${m.nombre}?`,
-                  `${m.intendente.nombre}${m.intendente.partido ? `, de ${m.intendente.partido}` : ""}${m.intendente.mandatoHasta ? `, con mandato hasta ${m.intendente.mandatoHasta}` : ""}.`,
-                ],
-              ] as [string, string][])
-            : []),
-          [
-            `¿Cuántos habitantes tiene ${m.nombre}?`,
-            `${nf.format(m.poblacion.actual)} habitantes estimados (INDEC). En el Censo 2022 tenía ${nf.format(m.poblacion.censo2022)}.`,
-          ],
-          ...(c
-            ? ([
-                [
-                  `¿Cuánta coparticipación recibe ${m.nombre}?`,
-                  `${pesos(c.real)} en ${c.anio} (en pesos de ${c.referencia}), ${pesos(c.perCapita)} por habitante.`,
-                ],
-              ] as [string, string][])
-            : []),
-        ]),
+        faq(faqPairs(summary.questions)),
       ],
       html: cuerpo({
         migas,
         h1: `${m.nombre}, Mendoza: datos públicos del municipio`,
         resumen,
+        preguntas: faqPairs(summary.questions),
         datos: [
           ["Habitantes", `${nf.format(m.poblacion.actual)} (Censo 2022: ${nf.format(m.poblacion.censo2022)})`],
           ["Crecimiento 2010–2022", `${nf1.format(m.poblacion.variacion)} %`],
@@ -1987,6 +1963,8 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
   }
 
   // ---------------------------------------------------------------- proveedores y organismos
+  // Responde primero a quién le compra más el Estado, con su fecha de corte (src/suppliers-summary.ts).
+  const suppliers = suppliersSummary(proveedores);
   estatica("/proveedores", {
     figura: `${proveedores.length} empresas`,
     bajada: "Las empresas que más contratos ganaron con el Estado de Mendoza, con cada adjudicación.",
@@ -1995,6 +1973,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         ["/", "Inicio"],
         ["/proveedores", "Proveedores del Estado"],
       ]),
+      faq(faqPairs(suppliers.questions)),
     ],
     html: cuerpo({
       migas: [
@@ -2002,8 +1981,8 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         ["/proveedores", "Proveedores del Estado"],
       ],
       h1: "Proveedores del Estado de Mendoza",
-      resumen:
-        "Las empresas que le venden al Estado provincial de Mendoza: cuánto ganaron en contrataciones, en cuántos procesos y qué organismos les compran.",
+      resumen: suppliers.intro,
+      preguntas: faqPairs(suppliers.questions),
       secciones: [
         {
           titulo: "Empresas con más adjudicaciones",

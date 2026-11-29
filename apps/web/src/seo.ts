@@ -261,9 +261,19 @@ function recortar(texto: string, max: number): string {
 }
 
 /** Metadatos de /datos/<fuente> a partir de la fuente de index.json. */
+/**
+ * Título de la ficha de una fuente. Antes se cortaba el nombre para que entrara la marca («Boletín Oficial de Mendoza
+ * (índice…»): ahora, si no entra, se saca la aclaración entre paréntesis, y la marca va solo si sobra lugar.
+ */
+function dataTitle(name: string): string {
+  const short = name.length > 60 ? name.replace(/\s*\(.*$/, "") : name;
+  const base = short.length <= 60 ? short : recortar(short, 60);
+  return base.length + TITLE_SUFFIX.length <= 60 ? base + TITLE_SUFFIX : base;
+}
+
 export function datosMeta(fuente: Pick<SourceMeta, "id" | "nombre" | "descripcion" | "organismo">): PageMeta {
   return {
-    title: recortar(fuente.nombre, 60 - TITLE_SUFFIX.length) + TITLE_SUFFIX,
+    title: dataTitle(fuente.nombre),
     description: recortar(
       `${fuente.descripcion} Datos abiertos de ${fuente.organismo} para descargar en CSV, con diccionario y fuente original. Mendoza Transparente.`,
       160,

@@ -3,7 +3,7 @@ import { PersonAvatar } from "@mt/ui/components/avatar";
 import { buttonClassName } from "@mt/ui/components/base/buttons/button";
 import { cardVariants, listRowVariants, listVariants, tileVariants } from "@mt/ui/components/card";
 import { ImageViewer } from "@mt/ui/components/image-viewer";
-import { PageHeader, Section, SectionTitle } from "@mt/ui/components/section";
+import { PageHeader, SectionTitle } from "@mt/ui/components/section";
 import { cx } from "@mt/ui/lib/cx";
 import {
   RiArrowRightSLine,
@@ -21,9 +21,10 @@ import {
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { formatMoneda } from "@/celdas.ts";
-import { type ChamberQuestion, chamberSummary } from "@/chamber-summary.ts";
+import { chamberSummary } from "@/chamber-summary.ts";
 import { BarList } from "@/charts/bar-list.tsx";
 import { Breadcrumbs, WithBreadcrumbs } from "@/components/breadcrumbs.tsx";
+import { FaqSection } from "@/components/faq-section.tsx";
 import { ListSearch } from "@/components/list-search.tsx";
 import { FuentesOficiales } from "@/components/official-sources.tsx";
 import { ShareButton } from "@/components/share-button.tsx";
@@ -31,6 +32,7 @@ import { TrackedSegmented } from "@/components/tracked-segmented.tsx";
 import { Career } from "@/features/officials/components/career.tsx";
 import { TripRows } from "@/features/officials/components/trip-rows.tsx";
 import { formatDate, formatNumber, normalizeText } from "@/lib.ts";
+import { officialQuestions, SALARY_REQUEST } from "@/official-questions.ts";
 import { ROLES, roleBySlug, slug } from "@/slug.ts";
 import { officialSummary } from "@/summaries.ts";
 import type { Funcionario, FuncionariosTema, GrupoFuncionario, PartyRef } from "@/types.ts";
@@ -56,14 +58,6 @@ const NOMBRE_GRUPO: Record<GrupoFuncionario, string> = {
   senado_provincial: "Senadores provinciales",
   diputados_nacional: "Diputados nacionales por Mendoza",
   senado_nacional: "Senadores nacionales por Mendoza",
-};
-
-/** Qué pedido de «Lo que el Estado no publica» corresponde cuando no hay sueldo publicado. */
-const PEDIDO_SUELDO: Partial<Record<GrupoFuncionario, string>> = {
-  ejecutivo: "nomina-sueldos",
-  intendentes: "nomina-sueldos",
-  diputados_provincial: "dieta-legisladores",
-  senado_provincial: "dieta-legisladores",
 };
 
 export function FuncionariosPage() {
@@ -265,41 +259,9 @@ export function RolePage() {
         const list = sec === null ? people : people.filter((p) => (p.seccion ?? "Sin sección") === sec);
         return <Lista key={sec ?? "todos"} id={sec ? slug(sec) : "todos"} titulo={`${sec ?? r.title} (${list.length})`} personas={list} />;
       })}
-      {chamber && <Preguntas questions={chamber.questions} />}
+      {chamber && <FaqSection items={chamber.questions} trackId="officials.faq.link" />}
       <FuentesOficiales ids={["autoridades", "legislatura"]} />
     </div>
-  );
-}
-
-/** Preguntas frecuentes de una cámara: lo informativo, plano sobre el gris; solo el link final se toca. */
-function Preguntas({ questions }: { questions: ChamberQuestion[] }) {
-  return (
-    <Section id="preguntas" title="Preguntas frecuentes">
-      <ul className={listVariants()}>
-        {questions.map((q) => (
-          <li key={q.question} className={cx(listRowVariants({ interactive: false }), "flex-col items-start gap-1")}>
-            <h3 className="text-body-medium text-pretty">{q.question}</h3>
-            <p className="text-body-regular text-pretty text-text-secondary">
-              {q.answer}
-              {q.link && (
-                <>
-                  {" "}
-                  <Link
-                    to={q.link.href}
-                    search={q.link.search as never}
-                    data-track="officials.faq.link"
-                    data-track-target={q.link.href}
-                    className="font-medium whitespace-nowrap text-text-link hover:underline"
-                  >
-                    {q.link.label} ›
-                  </Link>
-                </>
-              )}
-            </p>
-          </li>
-        ))}
-      </ul>
-    </Section>
   );
 }
 
@@ -334,8 +296,9 @@ export function FuncionarioPage() {
       ]}
       current={{ label: p.nombre }}
     >
-      <div className="max-w-2xl">
+      <div className="flex max-w-2xl flex-col gap-10">
         <FichaFuncionario persona={p} usd={usd} />
+        <FaqSection items={officialQuestions(p)} trackId="official.faq.link" />
       </div>
     </WithBreadcrumbs>
   );
@@ -385,7 +348,7 @@ function OfficialFace({ persona: p }: { persona: Funcionario }) {
 
 /** Contenido de la ficha: foto, cargo, mandato, declaración jurada y sueldo publicado. */
 function FichaFuncionario({ persona: p, usd }: { persona: Funcionario; usd?: FuncionariosTema["usd"] }) {
-  const pedido = PEDIDO_SUELDO[p.grupo];
+  const pedido = SALARY_REQUEST[p.grupo];
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-3">

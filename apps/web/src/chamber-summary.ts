@@ -10,18 +10,15 @@
  * Todo sale de los datos (bloques, secciones, mandatos, declaraciones), sin adjetivos: ver
  * `docs/procesos/metodologia.md`. Plan que lo motivó: `docs/planes/recuperar-busquedas.md`.
  */
+import type { FaqItem } from "./faq.ts";
 import { municipalitiesInSection } from "./slug.ts";
 import { pesosText } from "./summaries.ts";
 import type { Funcionario } from "./types.ts";
 
 export type ChamberKey = "diputados_provincial" | "senado_provincial";
 
-export interface ChamberQuestion {
-  question: string;
-  answer: string;
-  /** Link opcional al final de la respuesta, por ejemplo al pedido de «Lo que el Estado no publica». */
-  link?: { href: string; label: string; search?: Record<string, string> };
-}
+/** Se mantiene el nombre para quien ya lo importaba; es una `FaqItem`. */
+export type ChamberQuestion = FaqItem;
 
 export interface ChamberSummary {
   /** Título para buscadores: lo que la gente escribe («diputados de Mendoza»), con la pregunta que más se hace. */
