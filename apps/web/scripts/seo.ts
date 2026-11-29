@@ -44,6 +44,7 @@ function headTags(p: Pagina): string {
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(description)}" />`,
     `<link rel="canonical" href="${url}" />`,
+    ...(p.indexar === false ? [`<meta name="robots" content="noindex, follow" />`] : []),
     `<link rel="alternate" hreflang="es-AR" href="${url}" />`,
     `<meta property="og:type" content="${path.split("/").length > 2 ? "article" : "website"}" />`,
     `<meta property="og:site_name" content="${SITE_NAME}" />`,
@@ -238,12 +239,44 @@ await writeFile(
   ),
 );
 
-const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+// Un sitemap por tipo de página, bajo un índice en sitemap.xml (la URL que ya conocen Search Console y Bing):
+// así Search Console muestra cuántas páginas de cada tipo indexa. Las páginas con `indexar: false` no van.
+const SITEMAP_GROUPS = ["funcionarios", "municipios", "proveedores", "organismos", "leyes", "partidos", "gobierno", "datos"];
+const sitemapGroup = (path: string) => {
+  const first = path.split("/")[1] ?? "";
+  return SITEMAP_GROUPS.includes(first) ? first : "secciones";
+};
+const groups = new Map<string, Pagina[]>();
+for (const p of paginas.filter((p) => p.indexar !== false)) {
+  const g = sitemapGroup(p.path);
+  groups.set(g, [...(groups.get(g) ?? []), p]);
+}
+const newest = (ps: Pagina[]) =>
+  ps
+    .map((p) => p.lastmod.slice(0, 10))
+    .sort()
+    .at(-1)!;
+for (const [g, ps] of groups) {
+  await writeFile(
+    join(DIST, `sitemap-${g}.xml`),
+    `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${paginas.map((p) => `  <url><loc>${canonicalUrl(p.path)}</loc><lastmod>${p.lastmod.slice(0, 10)}</lastmod><priority>${p.prioridad.toFixed(1)}</priority></url>`).join("\n")}
+${ps.map((p) => `  <url><loc>${canonicalUrl(p.path)}</loc><lastmod>${p.lastmod.slice(0, 10)}</lastmod><priority>${p.prioridad.toFixed(1)}</priority></url>`).join("\n")}
 </urlset>
-`;
-await writeFile(join(DIST, "sitemap.xml"), sitemap);
+`,
+  );
+}
+await writeFile(
+  join(DIST, "sitemap.xml"),
+  `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${[...groups]
+  .sort((a, b) => a[0].localeCompare(b[0]))
+  .map(([g, ps]) => `  <sitemap><loc>${SITE_URL}/sitemap-${g}.xml</loc><lastmod>${newest(ps)}</lastmod></sitemap>`)
+  .join("\n")}
+</sitemapindex>
+`,
+);
 
 // Datos públicos: bienvenidos los buscadores y los motores de IA (citan la fuente y traen gente).
 const BOTS_IA = [

@@ -62,7 +62,15 @@ export interface Pagina {
   lastmod: string;
   /** Prioridad relativa para el sitemap. */
   prioridad: number;
+  /**
+   * `false`: la página existe y se enlaza, pero no se ofrece a los buscadores (`noindex, follow` y fuera del sitemap)
+   * hasta que tenga contenido propio. Criterios en docs/planes/recuperar-busquedas.md, etapa 1.
+   */
+  indexar?: boolean;
 }
+
+/** Procesos de compra mínimos para que la ficha de un proveedor se ofrezca a los buscadores (plan recuperar-busquedas, etapa 1). */
+const SUPPLIER_INDEX_MIN_PROCESSES = 10;
 
 const nf = new Intl.NumberFormat("es-AR");
 const nf1 = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 });
@@ -219,6 +227,19 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
   const hoy = index.generatedAt.slice(0, 10);
   const fuente = (id: string) => index.sources.find((s) => s.id === id);
   const lastFetch = (id: string) => fuente(id)?.raw.lastFetch?.slice(0, 10) ?? hoy;
+  // Fechas del sitemap: la de la última descarga de las fuentes de cada página, nunca la del build. Una fecha que
+  // cambia sin que cambie la página le resta confianza al sitemap (docs/procesos/web.md, «SEO y GEO»).
+  const newestFetch = (...ids: string[]) =>
+    ids
+      .map((id) => fuente(id)?.raw.lastFetch?.slice(0, 10))
+      .filter((d): d is string => !!d)
+      .sort()
+      .at(-1) ?? hoy;
+  const siteUpdated = newestFetch(...index.sources.map((s) => s.id));
+  const officialsUpdated = newestFetch("legislatura", "autoridades", "etica-publica");
+  const partiesUpdated = newestFetch("junta-electoral", "legislatura", "autoridades");
+  const governmentUpdated = newestFetch("designaciones", "boletin-oficial", "compras-ocds", "etica-publica", "lrf-personal");
+  const municipalitiesUpdated = newestFetch("municipios-lrf", "poblacion", "hacienda-participacion-municipal", "junta-electoral");
   const paginas: Pagina[] = [];
 
   const estatica = (path: string, o: Omit<Pagina, "path" | "title" | "description" | "og"> & { figura: string; bajada: string }) => {
@@ -279,7 +300,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
       ],
       secciones: [{ titulo: "Secciones", items: NAV.map(([href, texto]) => ({ texto, href })) }],
     }),
-    lastmod: hoy,
+    lastmod: siteUpdated,
     prioridad: 1,
   });
 
@@ -562,7 +583,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         }))
         .filter((g) => g.items.length),
     }),
-    lastmod: hoy,
+    lastmod: siteUpdated,
     prioridad: 0.7,
   });
 
@@ -598,7 +619,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
       resumen:
         "Armá una nota formal de acceso a la información pública para cualquiera de los 18 municipios de Mendoza o para un organismo de la provincia, completala en la página y descargala en PDF para presentarla. Tus datos no salen de tu dispositivo.",
     }),
-    lastmod: hoy,
+    lastmod: siteUpdated,
     prioridad: 0.7,
   });
 
@@ -620,7 +641,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
       resumen:
         "Elegí tu municipio y qué querés mostrar: qué datos publica, uno que no publica, cuánta plata recibe de la Provincia, en qué gasta o cuántas personas trabajan. Descargalo en PDF para imprimir o como imagen para WhatsApp e Instagram, con su fuente y un código QR.",
     }),
-    lastmod: hoy,
+    lastmod: siteUpdated,
     prioridad: 0.6,
   });
 
@@ -661,7 +682,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         "Mendoza Transparente reúne los datos públicos de la provincia de Mendoza y los ordena para que cualquier persona pueda entender en qué se gasta la plata, quién decide y qué falta publicar. Cada número enlaza a su fuente oficial.",
       secciones: [{ titulo: "Glosario", items: GLOSSARY.map((g) => ({ texto: `${g.term}: ${g.definition}` })) }],
     }),
-    lastmod: hoy,
+    lastmod: siteUpdated,
     prioridad: 0.7,
   });
 
@@ -760,7 +781,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
       resumen:
         "Registrá los pedidos de acceso a la información pública que presentaste en Mendoza (Ley 9070) con su número de trámite, contanos qué te respondieron, reportá errores o sugerí datos. Publicamos cuántos pedidos hay y cuánto responde el Estado.",
     }),
-    lastmod: hoy,
+    lastmod: siteUpdated,
     prioridad: 0.6,
   });
 
@@ -784,7 +805,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         { titulo: "Fuentes", items: index.sources.map((s) => ({ texto: `${s.nombre} (${s.organismo})`, href: `/datos/${s.id}` })) },
       ],
     }),
-    lastmod: hoy,
+    lastmod: siteUpdated,
     prioridad: 0.5,
   });
 
@@ -821,7 +842,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
           .map((p) => ({ texto: `${p.nombre}, ${p.cargo}`, href: `/funcionarios/${p.role}/${p.slug}` })),
       })),
     }),
-    lastmod: hoy,
+    lastmod: officialsUpdated,
     prioridad: 0.9,
   });
 
@@ -877,7 +898,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         ],
         fuente: { nombre: "Junta Electoral de Mendoza y Oficina de Ética Pública" },
       }),
-      lastmod: hoy,
+      lastmod: newestFetch("junta-electoral", "etica-publica"),
       prioridad: 0.7,
     });
   }
@@ -995,9 +1016,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
           },
         ],
       }),
-      // Cambia cuando se actualizan la Legislatura, las autoridades o las declaraciones juradas, no en cada build: una fecha que se mueve sola le resta
-      // confianza al sitemap.
-      lastmod: chamber ? [lastFetch("legislatura"), lastFetch("autoridades"), lastFetch("etica-publica")].sort().at(-1)! : hoy,
+      lastmod: officialsUpdated,
       prioridad: 0.8,
     });
   }
@@ -1110,7 +1129,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
           url: p.fuenteUrl,
         },
       }),
-      lastmod: p.ddjj?.fecha ?? hoy,
+      lastmod: p.ddjj?.fecha ?? officialsUpdated,
       prioridad: 0.7,
     });
   }
@@ -1159,7 +1178,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         ],
         fuente: { nombre: "Legislatura de Mendoza, Gobierno de Mendoza y Junta Electoral de Mendoza" },
       }),
-      lastmod: hoy,
+      lastmod: partiesUpdated,
       prioridad: 0.8,
     });
 
@@ -1281,8 +1300,10 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
           ],
           fuente: { nombre: "Legislatura de Mendoza, Gobierno de Mendoza y Junta Electoral de Mendoza" },
         }),
-        lastmod: hoy,
+        lastmod: partiesUpdated,
         prioridad: x.inOffice ? 0.7 : 0.5,
+        // Los partidos sin cargos en funciones casi no tienen contenido propio: se indexan los que hoy gobiernan o legislan.
+        indexar: x.inOffice > 0,
       });
     }
   }
@@ -1318,7 +1339,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         ],
         fuente: { nombre: "Ley de Responsabilidad Fiscal (anexo 19), Oficina de Ética Pública y COMPR.AR" },
       }),
-      lastmod: hoy,
+      lastmod: governmentUpdated,
       prioridad: 0.8,
     });
   }
@@ -1422,7 +1443,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         ],
         fuente: { nombre: "Ley de Responsabilidad Fiscal (anexo 19), Oficina de Ética Pública, COMPR.AR y Boletín Oficial" },
       }),
-      lastmod: hoy,
+      lastmod: governmentUpdated,
       prioridad: 0.7,
     });
   }
@@ -1455,7 +1476,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         },
       ],
     }),
-    lastmod: hoy,
+    lastmod: municipalitiesUpdated,
     prioridad: 0.8,
   });
 
@@ -1584,7 +1605,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         ],
         fuente: { nombre: "Ministerio de Hacienda, INDEC y Junta Electoral de Mendoza" },
       }),
-      lastmod: hoy,
+      lastmod: municipalitiesUpdated,
       prioridad: 0.8,
     });
   }
@@ -2054,8 +2075,10 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         ],
         fuente: { nombre: "COMPR.AR Mendoza y Registro Nacional de Sociedades", url: fuente("compras-ocds")?.url },
       }),
-      lastmod: p.ultima ?? hoy,
+      lastmod: p.ultima ?? lastFetch("compras-ocds"),
       prioridad: 0.6,
+      // Con pocos procesos, la ficha es un nombre y dos cifras: existe y se enlaza, pero no se ofrece a los buscadores.
+      indexar: p.procesos >= SUPPLIER_INDEX_MIN_PROCESSES,
     });
   }
 
@@ -2160,7 +2183,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
       secciones: [{ titulo: "Leyes", items: leyes.map((l) => ({ texto: `Ley ${l.numero}: ${l.titulo}`, href: `/leyes/${l.numero}` })) }],
       fuente: { nombre: "Boletín Oficial de la Provincia de Mendoza", url: fuente("boletin-oficial")?.url },
     }),
-    lastmod: leyes[0]?.publicada ?? hoy,
+    lastmod: leyes[0]?.publicada ?? lastFetch("boletin-oficial"),
     prioridad: 0.8,
   });
 
@@ -2234,7 +2257,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         ],
         fuente: { nombre: "Boletín Oficial de la Provincia de Mendoza", url: l.urlPdf ?? fuente("boletin-oficial")?.url },
       }),
-      lastmod: l.publicada ?? hoy,
+      lastmod: l.publicada ?? lastFetch("boletin-oficial"),
       prioridad: 0.6,
     });
   }
@@ -2303,6 +2326,8 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
       }),
       lastmod: (s.raw.lastFetch ?? index.generatedAt).slice(0, 10),
       prioridad: 0.4,
+      // /poblacion responde «población de Mendoza»; la ficha de la fuente competía con ella por la misma búsqueda.
+      indexar: s.id !== "poblacion",
     });
   }
 
