@@ -12,6 +12,7 @@
 
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { chamberSummary } from "../src/chamber-summary.ts";
 import { GLOSSARY } from "../src/glossary.ts";
 import { NO_PUBLICADO_CATEGORIES } from "../src/no-publicado-categories.ts";
 import { datosMeta, ogImageUrl, PAGES, SITE_NAME, SITE_URL, TITLE_SUFFIX } from "../src/seo.ts";
@@ -139,6 +140,8 @@ function cuerpo(o: {
   resumen: string;
   datos?: [string, string][];
   secciones?: { titulo: string; items: { texto: string; href?: string }[] }[];
+  /** Preguntas con su respuesta, al final: las mismas que van en el JSON-LD `FAQPage`. */
+  preguntas?: [string, string][];
   fuente?: { nombre: string; url?: string };
   actualizado?: string;
 }): string {
@@ -153,13 +156,16 @@ function cuerpo(o: {
           .join("")}</ul></section>`,
     )
     .join("");
+  const preguntas = o.preguntas?.length
+    ? `<section><h2>Preguntas frecuentes</h2>${o.preguntas.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}</section>`
+    : "";
   const fuente = o.fuente
     ? `<p>Fuente: ${o.fuente.url ? `<a href="${esc(o.fuente.url)}" rel="noopener">${esc(o.fuente.nombre)}</a>` : esc(o.fuente.nombre)}.${
         o.actualizado ? ` Actualizado el ${fechaLarga(o.actualizado)}.` : ""
       }</p>`
     : "";
   const nav = `<nav aria-label="Secciones"><ul>${NAV.map(([h, t]) => `<li><a href="${h}">${t}</a></li>`).join("")}</ul></nav>`;
-  return `<div class="prerender">${nav}<main><nav aria-label="Ruta">${migas}</nav><h1>${esc(o.h1)}</h1><p>${esc(o.resumen)}</p>${datos}${secciones}${fuente}</main></div>`;
+  return `<div class="prerender">${nav}<main><nav aria-label="Ruta">${migas}</nav><h1>${esc(o.h1)}</h1><p>${esc(o.resumen)}</p>${datos}${secciones}${preguntas}${fuente}</main></div>`;
 }
 
 const breadcrumb = (migas: Miga[]) => ({
@@ -948,11 +954,14 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
     });
   }
 
-  // One page per role: /funcionarios/diputados-provinciales
+  // Una página por cargo: /funcionarios/diputados-provinciales
   for (const [key, role] of Object.entries(ROLES)) {
     const people = funcionarios.personas.filter((p) => p.grupo === key);
     if (!people.length) continue;
     const path = `/funcionarios/${role.slug}`;
+    // Las dos cámaras de la Legislatura responden primero cuántos son y de qué bloque (src/chamber-summary.ts).
+    const chamber = key === "diputados_provincial" || key === "senado_provincial" ? chamberSummary(key, funcionarios.personas) : null;
+    const preguntas = chamber?.questions.map((q): [string, string] => [q.question, q.answer]);
     const migas: Miga[] = [
       ["/", "Inicio"],
       ["/funcionarios", "Funcionarios"],
@@ -960,8 +969,8 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
     ];
     paginas.push({
       path,
-      title: titulo(role.title),
-      description: descripcion(role.description),
+      title: titulo(chamber?.seoTitle ?? role.title),
+      description: descripcion(chamber?.description ?? role.description),
       og: {
         slug: `cargo-${role.slug}`,
         eyebrow: "FUNCIONARIOS",
@@ -969,22 +978,26 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         figura: `${people.length} ${people.length === 1 ? "persona" : "personas"}`,
         bajada: role.description,
       },
-      ld: [breadcrumb(migas)],
+      ld: preguntas ? [breadcrumb(migas), faq(preguntas)] : [breadcrumb(migas)],
       html: cuerpo({
         migas,
         h1: role.title,
-        resumen: role.description,
+        resumen: chamber?.intro ?? role.description,
+        preguntas,
         secciones: [
           {
             titulo: role.title,
             items: people.map((p) => ({
-              texto: `${p.nombre}, ${[p.cargo, p.bloque ?? p.partido, p.seccion].filter(Boolean).join(", ")}`,
+              // En las cámaras el cargo es el título de la página: repetirlo («Diputado/a provincial») en cada fila no suma.
+              texto: `${p.nombre}, ${[chamber ? null : p.cargo, p.bloque ?? p.partido, p.seccion].filter(Boolean).join(", ")}`,
               href: `/funcionarios/${p.role}/${p.slug}`,
             })),
           },
         ],
       }),
-      lastmod: hoy,
+      // Cambia cuando se actualizan la Legislatura, las autoridades o las declaraciones juradas, no en cada build: una fecha que se mueve sola le resta
+      // confianza al sitemap.
+      lastmod: chamber ? [lastFetch("legislatura"), lastFetch("autoridades"), lastFetch("etica-publica")].sort().at(-1)! : hoy,
       prioridad: 0.8,
     });
   }

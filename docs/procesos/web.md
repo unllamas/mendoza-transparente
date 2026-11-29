@@ -133,7 +133,9 @@ Objetivo: que la gente encuentre el sitio cuando busca "intendente de Maipú", "
 - `og`: la imagen para compartir con su cifra principal.
 - `ld`: datos estructurados schema.org. `Person` para funcionarios, `Organization` para proveedores (con CUIT), `GovernmentOrganization` para organismos y municipalidades, `AdministrativeArea` para departamentos, `Legislation` para leyes y `Dataset` para fuentes. Además, `BreadcrumbList` en todas y `FAQPage` con las preguntas que la gente hace ("¿Quién es el intendente de…?", "¿Cuánto gana…?").
 - `html`: el contenido principal escrito (h1, resumen en una oración con los datos clave, tabla de datos, links a páginas relacionadas y fuente).
-- `lastmod` y `prioridad` para el sitemap.
+- `lastmod` y `prioridad` para el sitemap. `lastmod` es la fecha de la fuente (`lastFetch(id)`) o del dato, nunca la del build: una fecha que cambia sin que cambie la página le resta confianza al sitemap.
+
+**Responder primero.** Una página que la gente busca con una pregunta («¿cuántos diputados tiene Mendoza?», «¿de qué partido es…?») abre con la respuesta y un dato concreto, antes que la lista. Las preguntas frecuentes van visibles, con la pregunta como título (`h3` en una sección «Preguntas frecuentes»), y las mismas en el `FAQPage`: nunca preguntas en el JSON-LD que la página no muestra. El texto se arma una sola vez, para el HTML y para React: por ejemplo, `src/chamber-summary.ts` en las páginas de diputados y senadores provinciales. Las preguntas salen de las consultas reales de Search Console; ver [Recuperar las búsquedas de Google](../planes/recuperar-busquedas.md).
 
 **Qué genera `bun run build`:**
 

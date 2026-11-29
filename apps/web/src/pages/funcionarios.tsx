@@ -3,7 +3,7 @@ import { PersonAvatar } from "@mt/ui/components/avatar";
 import { buttonClassName } from "@mt/ui/components/base/buttons/button";
 import { cardVariants, listRowVariants, listVariants, tileVariants } from "@mt/ui/components/card";
 import { ImageViewer } from "@mt/ui/components/image-viewer";
-import { PageHeader, SectionTitle } from "@mt/ui/components/section";
+import { PageHeader, Section, SectionTitle } from "@mt/ui/components/section";
 import { cx } from "@mt/ui/lib/cx";
 import {
   RiArrowRightSLine,
@@ -21,6 +21,7 @@ import {
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { formatMoneda } from "@/celdas.ts";
+import { type ChamberQuestion, chamberSummary } from "@/chamber-summary.ts";
 import { BarList } from "@/charts/bar-list.tsx";
 import { Breadcrumbs, WithBreadcrumbs } from "@/components/breadcrumbs.tsx";
 import { ListSearch } from "@/components/list-search.tsx";
@@ -248,13 +249,15 @@ export function RolePage() {
   const r = ROLES[key];
   const people = personas.filter((p) => p.grupo === key);
   const legislature = key === "diputados_provincial" || key === "senado_provincial";
-  // Provincial legislators are listed by electoral section (who each area elects).
+  // Las cámaras de la Legislatura responden primero cuántos son y de qué bloque, igual que el HTML prerenderizado.
+  const chamber = legislature ? chamberSummary(key, personas) : null;
+  // Los legisladores provinciales se listan por sección electoral (a quiénes elige cada zona).
   const sections = legislature ? [...new Set(people.map((p) => p.seccion ?? "Sin sección"))].sort(sectionOrder) : [null];
   return (
     <div className="flex flex-col gap-10">
       <WithBreadcrumbs items={[{ label: "Funcionarios", to: "/funcionarios" }]} current={{ label: r.title, icon: RiBankLine }}>
         <PageHeader action={<ShareButton />} title={r.title}>
-          {r.description}
+          {chamber?.intro ?? r.description}
         </PageHeader>
       </WithBreadcrumbs>
       {legislature && <Bloques personas={people} />}
@@ -262,8 +265,41 @@ export function RolePage() {
         const list = sec === null ? people : people.filter((p) => (p.seccion ?? "Sin sección") === sec);
         return <Lista key={sec ?? "todos"} id={sec ? slug(sec) : "todos"} titulo={`${sec ?? r.title} (${list.length})`} personas={list} />;
       })}
+      {chamber && <Preguntas questions={chamber.questions} />}
       <FuentesOficiales ids={["autoridades", "legislatura"]} />
     </div>
+  );
+}
+
+/** Preguntas frecuentes de una cámara: lo informativo, plano sobre el gris; solo el link final se toca. */
+function Preguntas({ questions }: { questions: ChamberQuestion[] }) {
+  return (
+    <Section id="preguntas" title="Preguntas frecuentes">
+      <ul className={listVariants()}>
+        {questions.map((q) => (
+          <li key={q.question} className={cx(listRowVariants({ interactive: false }), "flex-col items-start gap-1")}>
+            <h3 className="text-body-medium text-pretty">{q.question}</h3>
+            <p className="text-body-regular text-pretty text-text-secondary">
+              {q.answer}
+              {q.link && (
+                <>
+                  {" "}
+                  <Link
+                    to={q.link.href}
+                    search={q.link.search as never}
+                    data-track="officials.faq.link"
+                    data-track-target={q.link.href}
+                    className="font-medium whitespace-nowrap text-text-link hover:underline"
+                  >
+                    {q.link.label} ›
+                  </Link>
+                </>
+              )}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }
 
