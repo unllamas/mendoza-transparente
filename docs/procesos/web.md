@@ -325,7 +325,7 @@ Cada push a `main` publica solo, incluidos los commits automáticos de datos. A 
 - **Para mirar el tráfico:** la API GraphQL de analíticas (`httpRequestsAdaptiveGroups`, últimos días) por `userAgent`, `clientRequestPath` y `datetimeHour`, comparada con las páginas vistas de PostHog, que casi no cuenta robots. El token necesita *Zone → Analytics → Read*; para las invocaciones de funciones (`pagesFunctionsInvocationsAdaptiveGroups`), *Account → Account Analytics → Read*. Las Cache Rules piden *Zone → Cache Rules → Edit*.
 - Analítica: PostHog en un proyecto propio, separado de cualquier otra organización (`.env.production`).
 
-**Buscadores:** Google Search Console verifica el dominio con `apps/web/public/google9fb9587f2a5c020a.html`, servido por la función `functions/google9fb9587f2a5c020a.html.ts`: Pages redirige `/x.html` a `/x`, y la verificación necesita la URL exacta. No hay que borrarlos, porque Google vuelve a revisar el archivo. Después de verificar, enviar `https://mendoza-transparente.com/sitemap.xml`.
+**Buscadores:** Google Search Console verifica el dominio con `apps/web/public/google9fb9587f2a5c020a.html`, servido por la función `functions/google9fb9587f2a5c020a.html.ts`: Pages redirige `/x.html` a `/x`, y la verificación necesita la URL exacta. No hay que borrarlos, porque Google vuelve a revisar el archivo. Después de verificar, enviar `https://mendoza-transparente.com/sitemap.xml`. Bing Webmaster Tools verifica con `apps/web/public/BingSiteAuth.xml` (servido tal cual en `/BingSiteAuth.xml`); tampoco se borra.
 
 ### Buscadores, cada lunes
 
