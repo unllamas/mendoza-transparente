@@ -103,7 +103,7 @@ Era la sección con más clics antes de la caída (39 de 120) y ya estaba en la 
 
 ### Etapa 1. Achicar lo que Google evalúa (hecha, 29/11)
 
-Aplicado: campo `indexar`, proveedores con 10 procesos o más (quedan 147 de 203), partidos con cargos en funciones (27 de 41), `/datos/poblacion` fuera del índice, fechas de las fuentes en todo el sitemap y un sitemap por tipo. Quedan 822 páginas indexables de 894. Organismos y leyes se mantienen. Falta reenviar el sitemap en Search Console y en Bing.
+Aplicado: campo `indexar`, proveedores con 10 procesos o más (quedan 147 de 203), partidos con cargos en funciones (27 de 41), `/datos/poblacion` fuera del índice, fechas de las fuentes en todo el sitemap y un sitemap por tipo. Quedan 822 páginas indexables de 894. Organismos y leyes se mantienen. El 29/11 se reenvió el sitemap en Search Console (823 páginas descubiertas, sin errores) y en Bing, que quedó verificado con `BingSiteAuth.xml`.
 
 1. **Marca de indexación por página.** Un campo `indexar` en `Pagina` (`scripts/paginas.ts`). `scripts/seo.ts` escribe `<meta name="robots" content="noindex, follow">` y saca la página del sitemap. Las páginas siguen existiendo y enlazadas, y vuelven al índice cuando tienen contenido.
 2. **Criterio por tipo, con los números a la vista antes de aplicarlo:**
@@ -152,9 +152,9 @@ Aplicado el 29/11:
 - **`dateModified`** en cada página: un `WebPage` en el JSON-LD con la fecha de sus fuentes, la misma del sitemap (`scripts/seo.ts`).
 - **Confianza:** ya estaba cubierta por `/como-leer` (para qué sirve el sitio, independiente y apartidario, cómo avisar un error) y el pie. Queda a decidir si se suma quién lo hace.
 
-Falta, y lo hace una persona:
+Lo que hizo una persona y lo que falta:
 
-- **Activar Crawler Hints** en Cloudflare (*Caching → Configuration → Crawler Hints*). Es gratis y avisa a Bing por IndexNow cuando cambia una página. No hay una API documentada, así que no se tocó desde el código.
+- ~~Activar Crawler Hints en Cloudflare~~: activado a mano el 29/11 (*Caching → Configuration*). Avisa a Bing por IndexNow cuando cambia una página.
 - **«Qué cambió»** por sección, a partir de `scripts/data-changes.ts`. Mientras tanto, lo cuenta `/novedades`.
 
 Plan original de la etapa:

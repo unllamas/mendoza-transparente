@@ -19,4 +19,4 @@ Cuando una parte de un plan queda funcionando, su proceso se documenta en `docs/
 | [Pedidos y carteles ciudadanos](pedidos-ciudadanos.md) | Nota de pedido y carteles hechos; falta relevar la adhesión a la Ley 9070 y el resto del backlog |
 | [Mapa de datos](mapa-de-datos.md) | Primera versión (01/11/2026): 15 CSV sin mostrar, 30 fuentes relevadas sin recopilar y 40 temas no publicados sin pedido presentado |
 | [Base de datos para consultar (Neon)](base-de-datos.md) | Propuesta, sin empezar; faltan las decisiones del final |
-| [Recuperar las búsquedas de Google](recuperar-busquedas.md) | Etapas 0 a 2 hechas y 3 a 6 en marcha (29/11/2026). Falta activar Crawler Hints y medir cerca del 29/12 |
+| [Recuperar las búsquedas de Google](recuperar-busquedas.md) | Etapas 0 a 2 hechas y 3 a 6 en marcha (29/11/2026): sitemap reenviado, Bing verificado y Crawler Hints activo. Medir cerca del 29/12 |
