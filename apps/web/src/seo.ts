@@ -99,9 +99,9 @@ export const PAGES: Record<string, PageMeta> = {
     activa: true,
   },
   "/fuentes": {
-    title: `Fuentes de datos públicos de Mendoza${TITLE_SUFFIX}`,
+    title: "Fuentes y metodología de los datos públicos de Mendoza",
     description:
-      "Datos públicos de Mendoza en un solo lugar: todas las fuentes oficiales que usamos, de dónde salen, cada cuánto se actualizan y cómo descargarlas en CSV.",
+      "Todas las fuentes oficiales que usamos, cómo se descarga, guarda y ordena cada archivo, cada cuánto se actualiza y cómo descargarlo en CSV.",
     ogSlug: "fuentes",
     ogTitle: "Fuentes de datos públicos",
     eyebrow: "FUENTES",
@@ -168,6 +168,15 @@ export const PAGES: Record<string, PageMeta> = {
     ogSlug: "municipios",
     ogTitle: "Los 18 municipios de Mendoza",
     eyebrow: "MUNICIPIOS",
+    activa: true,
+  },
+  "/acerca-de": {
+    title: "Acerca de Mendoza Transparente: quién lo hace y por qué",
+    description:
+      "Quién hace Mendoza Transparente, por qué es independiente y apartidario, cómo se sostiene sin financiamiento y cómo avisar un error o sumarse.",
+    ogSlug: "acerca-de",
+    ogTitle: "Acerca de Mendoza Transparente",
+    eyebrow: "ACERCA DE",
     activa: true,
   },
   "/como-leer": {

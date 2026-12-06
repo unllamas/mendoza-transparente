@@ -2,6 +2,8 @@
 
 El activo principal del proyecto es la credibilidad. Estos criterios se aplican igual a todos los gobiernos y partidos.
 
+La versión para el público está en `/fuentes#metodologia` y `/acerca-de` (textos en `apps/web/src/about.ts`): si cambia un criterio de acá, se actualiza también ahí.
+
 ## Presentación de hallazgos
 
 - **Señales, no acusaciones.** Un patrón en los datos (contratación directa, una sola oferta, empresa nueva, proveedor dominante) es una pregunta que merece explicación, no una conclusión. Cada señal dice por qué importa, cómo se calculó y lista los casos concretos, con su matiz al lado («68 % de los procesos, pero 29 % de la plata»).

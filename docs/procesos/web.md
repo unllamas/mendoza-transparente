@@ -44,6 +44,7 @@ La portada está pensada para quien llega sin saber por dónde empezar. Los comp
 3. **Lo nuevo:** leyes recién publicadas, designaciones del Boletín y las últimas cifras de deuda y personal. Cada ítem va fechado por el dato, no por la descarga.
 4. **Todo lo que hay:** el mapa de secciones en cuatro preguntas (quién gobierna, en qué se gasta, qué se decide y qué falta), con la cantidad de páginas de cada una.
 5. **Cómo leer estos datos:** cuatro reglas en la portada y la guía completa con glosario en `/como-leer`. El glosario vive en `src/glossary.ts` y también se publica como preguntas frecuentes para los buscadores.
+6. **Quién lo hace y cómo:** `/acerca-de` (quién lo hace, independencia, financiamiento, contacto y GitHub) y la metodología en `/fuentes#metodologia` («Cómo se procesan los datos»). Los dos textos viven en `src/about.ts` y los usan React y el HTML prerenderizado; resumen `docs/procesos/metodologia.md`, así que si cambia el criterio se cambian los dos. No hay una página aparte de metodología: le quitaría las búsquedas a `/fuentes`. El pie enlaza las dos y `/como-leer` («Sobre el proyecto»), y el `Organization` de la portada declara `sameAs` al repositorio.
 
 Al sumar una sección, conviene ubicarla en el mapa (`EcosystemMap`) y, si responde una pregunta frecuente, en `StartingQuestions`.
 
@@ -106,7 +107,7 @@ Pasar de un proceso a un proveedor agrega un paso al historial: el botón "atrá
 ## Sumar una página temática
 
 1. **Cálculo**: un script en `scripts/temas/<tema>.ts` que recibe las tablas y devuelve el JSON del tema; su tipo va en `src/types.ts`. Llamarlo desde `build-data.ts`.
-2. **Página**: `src/pages/<tema>.tsx` con `PageHeader`, tarjetas `StatTile`, los gráficos de `src/charts/` y, como último bloque, `FuentesOficiales` (la sección «Fuentes»: organismo, sitio oficial, copia archivada y copia en archive.org).
+2. **Página**: `src/pages/<tema>.tsx` con `PageHeader`, tarjetas `StatTile`, los gráficos de `src/charts/` y, como último bloque, `FuentesOficiales` (la sección «Fuentes oficiales de esta página»: organismo, sitio oficial, copia archivada, copia en archive.org y el link para reportar un error). En el HTML prerenderizado, `cuerpo()` cierra con la misma sección y el mismo link.
 3. **Ruta**: `createRoute` en `src/main.tsx` con su `loader`.
 4. **Menú**: agregarla al grupo que corresponda en `src/components/layout.tsx` (con ícono y descripción). Son tres grupos (Gobierno, Datos y Transparencia) más «Para mirar de cerca»: antes de sumar un grupo, ver si la página entra en uno de los que hay. Las compras del Estado van en Gobierno, porque responden a la misma pregunta (qué hace el Gobierno y con quién).
 5. **SEO**: entrada en `PAGES` de `src/seo.ts` (título de hasta 60 caracteres con la palabra clave, descripción de 140 a 160) y su página en `scripts/paginas.ts` (cifra para la imagen, JSON-LD y contenido escrito). Ver [SEO y GEO](#seo-y-geo).

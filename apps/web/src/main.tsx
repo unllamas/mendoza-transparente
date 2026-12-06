@@ -193,6 +193,12 @@ const partyRoute = createRoute({
   component: page(() => import("./pages/partidos.tsx"), "PartyPage"),
 });
 
+const aboutRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: "/acerca-de",
+  component: page(() => import("./pages/about.tsx"), "AboutPage"),
+});
+
 const comoLeerRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/como-leer",
@@ -448,6 +454,7 @@ const router = createRouter({
     pedirRoute,
     cartelRoute,
     comoLeerRoute,
+    aboutRoute,
     updatesRoute,
     updateRoute,
     fuentesRoute,

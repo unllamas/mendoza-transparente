@@ -10,6 +10,7 @@ import { getRouteApi, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { type ColumnaVista, columnasVisibles } from "@/celdas.ts";
 import { useDetail } from "@/components/detail-sheet.tsx";
+import { FuentesOficiales } from "@/components/official-sources.tsx";
 import { PanelDetalle } from "@/components/purchase-detail.tsx";
 import { formatBytes, formatDate, formatNumber, humanize, loadPreview } from "@/lib.ts";
 import type { DatasetMeta, Preview } from "@/types.ts";
@@ -64,6 +65,7 @@ export function DatosPage() {
           .sort((a, b) => Number(b.dict?.vista === "ultimo") - Number(a.dict?.vista === "ultimo"))
           .map((d) => <DatasetView key={d.file} dataset={d} />)
       )}
+      <FuentesOficiales ids={[source.id]} />
     </div>
   );
 }

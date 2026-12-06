@@ -6,6 +6,7 @@ import { cx } from "@mt/ui/lib/cx";
 import { RiExternalLinkLine, RiTable2 } from "@remixicon/react";
 import { getRouteApi, Link } from "@tanstack/react-router";
 
+import { METHOD_STEPS } from "@/about.ts";
 import { formatBytes, formatDate } from "@/lib.ts";
 import type { SourceMeta } from "@/types.ts";
 
@@ -26,10 +27,10 @@ export function FuentesPage() {
   return (
     <div className="flex flex-col gap-12">
       <div className="flex max-w-2xl flex-col gap-2">
-        <h1 className="text-display-4-semibold tracking-tight">Fuentes</h1>
+        <h1 className="text-display-4-semibold tracking-tight">Fuentes y metodología</h1>
         <p className="text-text-secondary text-pretty">
-          De dónde sale cada dato. Descargamos los archivos oficiales de cada organismo y guardamos cada versión con su fecha, para que nada
-          se pierda aunque después lo borren o lo cambien.
+          De dónde sale cada dato y qué hacemos con él. Descargamos los archivos oficiales de cada organismo y guardamos cada versión con su
+          fecha, para que nada se pierda aunque después lo borren o lo cambien.
         </p>
       </div>
 
@@ -39,6 +40,33 @@ export function FuentesPage() {
             <FuenteItem key={s.id} source={s} tables={datasets.filter((d) => d.source === s.id).length} />
           ))}
         </ul>
+      </Section>
+
+      <Section id="metodologia" title="Cómo se procesan los datos">
+        <ol className="flex max-w-2xl flex-col gap-4">
+          {METHOD_STEPS.map((m, i) => (
+            <li key={m.title} className="flex items-start gap-3">
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-chart-grid text-body-semibold tabular-nums">
+                {i + 1}
+              </span>
+              <span className="flex min-w-0 flex-col gap-0.5 text-body-regular">
+                <span className="font-medium">{m.title}</span>
+                <span className="text-text-secondary text-pretty">{m.text}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
+        <p className="max-w-2xl text-body-regular text-text-secondary text-pretty">
+          Si algo no coincide con la fuente,{" "}
+          <Link to="/participar" search={{ tipo: "error", pagina: "/fuentes" }} className="text-text-link hover:underline">
+            avisanos
+          </Link>
+          . El criterio completo está en{" "}
+          <Link to="/acerca-de" className="text-text-link hover:underline">
+            Acerca de
+          </Link>
+          .
+        </p>
       </Section>
 
       {pendientes.length > 0 && (
