@@ -4,7 +4,12 @@
  *
  * Foto del 6/12/2026 (inventario de la épica #207, issue #200): rutas sin señal (menos de 10 impresiones y ningún
  * clic desde el 11/10) y finas (menos de 150 palabras únicas en `<main>`). No incluye portada, secciones, hubs,
- * funcionarios en ejercicio, novedades ni el presupuesto 2026 de cada municipio.
+ * novedades ni el presupuesto 2026 de cada municipio. De los funcionarios en ejercicio solo entran los 9 legisladores
+ * «Tier B» de #203: sin elecciones, viajes ni sueldo publicado, y sin señal.
+ *
+ * Lo leen las dos versiones del sitio: `scripts/paginas.ts` (noindex y sitemap) y los listados en React, que muestran
+ * estas fichas como fila de texto, sin enlace (`RowLink`), para no empujarlas a los buscadores. No se bloquean en
+ * `robots.txt`: Google tiene que poder rastrearlas para ver el `noindex`.
  *
  * Se revisa con la medición del 29/12 (docs/planes/recuperar-busquedas.md, etapa 6). Una ruta sale de la lista
  * cuando su ficha gana texto propio o señal; nunca se suma una a mano sin pasar por el inventario.
@@ -296,4 +301,14 @@ export const NOINDEX = new Set<string>([
   "/proveedores/visteargentina-s-r-l-30716339358",
   "/proveedores/zanaf-s-a-s-30717719472",
   "/proveedores/zanper-s-a-30714398888",
+  // Tier B de #203: legisladores sin dato extra y sin señal.
+  "/funcionarios/diputados-provinciales/juana-aixa-moreno",
+  "/funcionarios/diputados-provinciales/matias-miguel-montes",
+  "/funcionarios/diputados-provinciales/federico-palazzo-latuf",
+  "/funcionarios/diputados-provinciales/maria-fernanda-kaufman",
+  "/funcionarios/senadores-provinciales/natalia-rabite",
+  "/funcionarios/senadores-provinciales/macarena-d-ambrogio",
+  "/funcionarios/senadores-provinciales/silvia-cornejo",
+  "/funcionarios/senadores-provinciales/alejandra-gomez",
+  "/funcionarios/senadores-provinciales/patricia-sanchez",
 ]);

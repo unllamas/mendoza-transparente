@@ -24,6 +24,7 @@ import { FaqSection } from "@/components/faq-section.tsx";
 import { ListSearch } from "@/components/list-search.tsx";
 import { FuentesOficiales } from "@/components/official-sources.tsx";
 import { Proveedor } from "@/components/purchase-detail.tsx";
+import { RowLink } from "@/components/row-link.tsx";
 import { ShareButton } from "@/components/share-button.tsx";
 import { formatDate, formatNumber, limpiarOrganismo, normalizeText } from "@/lib.ts";
 import { slugProveedor } from "@/slug.ts";
@@ -77,7 +78,13 @@ export function ProveedoresPage() {
         <ul className={listVariants()}>
           {visibles.slice(0, mostrar).map((p) => (
             <li key={p.slug}>
-              <Link to="/proveedores/$slug" params={{ slug: p.slug }} className={listRowVariants()}>
+              <RowLink
+                path={`/proveedores/${p.slug}`}
+                trailing={<RiArrowRightSLine className="size-5 shrink-0 text-text-link" aria-hidden />}
+                to="/proveedores/$slug"
+                params={{ slug: p.slug }}
+                className={listRowVariants()}
+              >
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="truncate text-body-medium group-hover:text-text-link" title={p.nombre}>
                     {p.nombre}
@@ -88,8 +95,7 @@ export function ProveedoresPage() {
                   </span>
                 </span>
                 <span className="text-body-medium whitespace-nowrap tabular-nums">{formatMoneda(p.total, "ARS")}</span>
-                <RiArrowRightSLine className="size-5 shrink-0 text-text-link" aria-hidden />
-              </Link>
+              </RowLink>
             </li>
           ))}
         </ul>
@@ -190,7 +196,13 @@ export function OrganismosPage() {
         <ul className={listVariants()}>
           {visibles.slice(0, mostrar).map((o) => (
             <li key={o.slug}>
-              <Link to="/organismos/$slug" params={{ slug: o.slug }} className={listRowVariants()}>
+              <RowLink
+                path={`/organismos/${o.slug}`}
+                trailing={<RiArrowRightSLine className="size-5 shrink-0 text-text-link" aria-hidden />}
+                to="/organismos/$slug"
+                params={{ slug: o.slug }}
+                className={listRowVariants()}
+              >
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="truncate text-body-medium group-hover:text-text-link" title={limpiarOrganismo(o.nombre)}>
                     {limpiarOrganismo(o.nombre)}
@@ -200,8 +212,7 @@ export function OrganismosPage() {
                   </span>
                 </span>
                 <span className="text-body-medium whitespace-nowrap tabular-nums">{formatMoneda(o.total, "ARS")}</span>
-                <RiArrowRightSLine className="size-5 shrink-0 text-text-link" aria-hidden />
-              </Link>
+              </RowLink>
             </li>
           ))}
         </ul>
@@ -298,10 +309,15 @@ export function OrganismoPage() {
               return (
                 <li key={p.cuit}>
                   {p.slug ? (
-                    <Link to="/proveedores/$slug" params={{ slug: p.slug }} className={listRowVariants()}>
+                    <RowLink
+                      path={`/proveedores/${p.slug}`}
+                      trailing={<RiArrowRightSLine className="size-5 shrink-0 text-text-link" aria-hidden />}
+                      to="/proveedores/$slug"
+                      params={{ slug: p.slug }}
+                      className={listRowVariants()}
+                    >
                       {fila}
-                      <RiArrowRightSLine className="size-5 shrink-0 text-text-link" aria-hidden />
-                    </Link>
+                    </RowLink>
                   ) : (
                     <div className={listRowVariants({ interactive: false })}>{fila}</div>
                   )}

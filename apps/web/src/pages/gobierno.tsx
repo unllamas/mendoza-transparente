@@ -23,6 +23,7 @@ import { ColumnChart } from "@/charts/column-chart.tsx";
 import { LineChart } from "@/charts/line-chart.tsx";
 import { Breadcrumbs, WithBreadcrumbs } from "@/components/breadcrumbs.tsx";
 import { FuentesOficiales } from "@/components/official-sources.tsx";
+import { RowLink } from "@/components/row-link.tsx";
 import { ShareButton } from "@/components/share-button.tsx";
 import { StaffChange } from "@/components/staff-change.tsx";
 import { TripRows } from "@/features/officials/components/trip-rows.tsx";
@@ -131,7 +132,13 @@ export function GobiernoPage() {
 
 function AgencyRow({ agency: a }: { agency: AgencySummary }) {
   return (
-    <Link to="/gobierno/$slug" params={{ slug: a.slug }} className={listRowVariants()}>
+    <RowLink
+      path={`/gobierno/${a.slug}`}
+      trailing={<RiArrowRightSLine className="size-5 shrink-0 text-text-link" aria-hidden />}
+      to="/gobierno/$slug"
+      params={{ slug: a.slug }}
+      className={listRowVariants()}
+    >
       {a.head ? (
         <PersonAvatar name={a.head.name} photo={a.head.photo} className="size-10 text-caption-1-regular" />
       ) : (
@@ -151,8 +158,7 @@ function AgencyRow({ agency: a }: { agency: AgencySummary }) {
           <span className="text-caption-1-regular whitespace-nowrap text-text-tertiary">cargos</span>
         </span>
       ) : null}
-      <RiArrowRightSLine className="size-5 shrink-0 text-text-link" aria-hidden />
-    </Link>
+    </RowLink>
   );
 }
 

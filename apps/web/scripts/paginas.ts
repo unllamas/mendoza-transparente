@@ -17,6 +17,7 @@ import { faqPairs } from "../src/faq.ts";
 import { GLOSSARY } from "../src/glossary.ts";
 import { municipalitySummary } from "../src/municipality-summary.ts";
 import { NO_PUBLICADO_CATEGORIES } from "../src/no-publicado-categories.ts";
+import { NOINDEX } from "../src/noindex.ts";
 import { officialQuestions, officialSeoTitle } from "../src/official-questions.ts";
 import { datosMeta, ogImageUrl, PAGES, SITE_NAME, SITE_URL, TITLE_SUFFIX } from "../src/seo.ts";
 import { ROLES } from "../src/slug.ts";
@@ -52,7 +53,6 @@ import type {
   UniversidadesTema,
   WeeklyUpdate,
 } from "../src/types.ts";
-import { NOINDEX } from "./noindex.ts";
 
 export interface Pagina {
   path: string;
@@ -167,7 +167,8 @@ function cuerpo(o: {
     .map(
       (s) =>
         `<section><h2>${esc(s.titulo)}</h2><ul>${s.items
-          .map((i) => `<li>${i.href ? `<a href="${i.href}">${esc(i.texto)}</a>` : esc(i.texto)}</li>`)
+          // Las fichas fuera del índice (src/noindex.ts) se listan como texto, sin enlace.
+          .map((i) => `<li>${i.href && !NOINDEX.has(i.href) ? `<a href="${i.href}">${esc(i.texto)}</a>` : esc(i.texto)}</li>`)
           .join("")}</ul></section>`,
     )
     .join("");
@@ -2321,8 +2322,14 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
     });
   }
 
-  // Fichas finas sin señal: siguen existiendo y enlazadas, pero fuera del índice (lista y criterio en noindex.ts).
+  // Fichas finas sin señal: siguen existiendo, pero fuera del índice (lista y criterio en src/noindex.ts).
   for (const p of paginas) if (NOINDEX.has(p.path)) p.indexar = false;
+
+  // Ninguna página puede enlazar a una ficha de organismo fusionada (#201): esas rutas redirigen con un 301.
+  const fusionadas = /href="\/organismos\/(?:[^"]*-2|[^"]*pcial[^"]*|direcc-[^"]*)"/;
+  const conEnlaceViejo = paginas.filter((p) => fusionadas.test(p.html)).map((p) => p.path);
+  if (conEnlaceViejo.length)
+    throw new Error(`Enlaces a organismos fusionados (usar el slug canónico): ${conEnlaceViejo.slice(0, 5).join(", ")}`);
 
   return paginas;
 }

@@ -103,7 +103,7 @@ Era la sección con más clics antes de la caída (39 de 120) y ya estaba en la 
 
 ### Etapa 1. Achicar lo que Google evalúa (hecha, 29/11)
 
-Aplicado: campo `indexar`, proveedores con 10 procesos o más (quedan 147 de 203), partidos con cargos en funciones (27 de 41), `/datos/poblacion` fuera del índice, fechas de las fuentes en todo el sitemap y un sitemap por tipo. Quedan 822 páginas indexables de 894. Organismos y leyes se mantienen. El 29/11 se reenvió el sitemap en Search Console (823 páginas descubiertas, sin errores) y en Bing, que quedó verificado con `BingSiteAuth.xml`. El 6/12, con el inventario de la épica #207, salieron del índice otras 286 fichas finas sin señal (lista central en `apps/web/scripts/noindex.ts`): quedan 537 indexables.
+Aplicado: campo `indexar`, proveedores con 10 procesos o más (quedan 147 de 203), partidos con cargos en funciones (27 de 41), `/datos/poblacion` fuera del índice, fechas de las fuentes en todo el sitemap y un sitemap por tipo. Quedan 822 páginas indexables de 894. Organismos y leyes se mantienen. El 29/11 se reenvió el sitemap en Search Console (823 páginas descubiertas, sin errores) y en Bing, que quedó verificado con `BingSiteAuth.xml`. El 6/12, con el inventario de la épica #207, salieron del índice otras 295 fichas finas sin señal, 9 de ellas legisladores sin dato extra (lista central en `apps/web/src/noindex.ts`): quedan 528 indexables.
 
 1. **Marca de indexación por página.** Un campo `indexar` en `Pagina` (`scripts/paginas.ts`). `scripts/seo.ts` escribe `<meta name="robots" content="noindex, follow">` y saca la página del sitemap. Las páginas siguen existiendo y enlazadas, y vuelven al índice cuando tienen contenido.
 2. **Criterio por tipo, con los números a la vista antes de aplicarlo:**
