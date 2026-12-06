@@ -353,7 +353,15 @@ export function buildGobierno(
       budget,
     };
     details.push(detail);
-    for (const p of executives) p.agency ??= { slug: o.id, name: o.nombre };
+    for (const p of executives)
+      p.agency ??= {
+        slug: o.id,
+        name: o.nombre,
+        staff: detail.staff,
+        staffPeriod: detail.staffPeriod,
+        annualCostReal: detail.annualCostReal,
+        reference: detail.realReference,
+      };
     writeFileSync(join(outDir, "gobierno", `${o.id}.json`), JSON.stringify(detail));
   }
 

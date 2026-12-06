@@ -74,8 +74,11 @@ export function officialSummary(
 
 type ProfileOfficial = Pick<
   Funcionario,
-  "nombre" | "grupo" | "organismo" | "partido" | "bloque" | "seccion" | "municipalities" | "elected" | "ddjj"
+  "nombre" | "grupo" | "organismo" | "partido" | "bloque" | "seccion" | "municipalities" | "elected" | "ddjj" | "agency" | "municipalBudget"
 >;
+
+/** «2026-T2» → «2.º trimestre de 2026». */
+const quarterLabel = (period: string) => period.replace(/^(\d{4})-T(\d)$/, "$2.º trimestre de $1");
 
 /** Con quiénes se compara una ficha: las personas del mismo cargo (misma cámara, intendentes, gabinete). */
 export interface OfficialContext {
@@ -130,9 +133,25 @@ export function officialProfile(p: ProfileOfficial, ctx: OfficialContext): strin
         elected.map((e) => `${e.role.toLowerCase()} en ${e.date.slice(0, 4)} (${e.place}${e.party ? `, por ${e.party}` : ""})`),
       )}.`,
     );
-  if (p.ddjj && ctx.wealth)
+  if (p.ddjj?.totalBienes && ctx.wealth)
     out.push(
       `Con ${pesosText(p.ddjj.totalBienes)} declarados, ${p.nombre} tiene el ${ctx.wealth.rank}.º patrimonio más alto de los ${nf.format(ctx.wealth.total)} ${PEERS[p.grupo]} con declaración publicada (la mitad declaró menos de ${pesosText(ctx.wealth.median)}).`,
+    );
+  // Lo que tiene a cargo: el organismo del Ejecutivo (personal y costo) o el gasto del municipio. Solo si el dato existe.
+  const a = p.agency;
+  if (a && (a.staff || a.annualCostReal)) {
+    const parts = [
+      a.staff && a.staffPeriod ? `liquidó ${nf.format(a.staff)} cargos de planta en el ${quarterLabel(a.staffPeriod)}` : null,
+      a.annualCostReal
+        ? `su personal costó ${pesosText(a.annualCostReal)} en el último año completo${a.reference ? `, a valores de ${a.reference}` : ""}`
+        : null,
+    ].filter(Boolean);
+    out.push(`${a.name}, el organismo de ${p.nombre}, ${parts.join(" y ")}.`);
+  }
+  const b = p.municipalBudget;
+  if (b)
+    out.push(
+      `La Municipalidad de ${b.name}, que gobierna ${p.nombre}, gastó ${pesosText(b.accrued)} ${b.partial ? `entre enero y ${b.cutoff}` : `en ${b.year}`}${b.perCapitaReal ? ` (${pesosText(b.perCapitaReal)} por habitante${b.reference ? `, a valores de ${b.reference}` : ""})` : ""}.`,
     );
   const own = p.bloque ?? p.partido;
   if (own && ctx.affiliation) {

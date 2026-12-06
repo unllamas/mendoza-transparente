@@ -275,8 +275,29 @@ export interface Funcionario {
   slug: string;
   /** Municipalities this person governs or represents (intendente: one; provincial legislators: their section). */
   municipalities: { slug: string; name: string }[];
-  /** Agency this person leads or belongs to (/gobierno/<slug>), for Executive officials. */
-  agency?: { slug: string; name: string };
+  /**
+   * Organismo que la persona encabeza o integra (/gobierno/<slug>), para el Ejecutivo. Trae el personal del último
+   * trimestre y el costo del último año completo (en pesos de `reference`) para nombrarlos en la ficha sin otro archivo.
+   */
+  agency?: {
+    slug: string;
+    name: string;
+    staff?: number | null;
+    staffPeriod?: string | null;
+    annualCostReal?: number | null;
+    reference?: string | null;
+  };
+  /** Presupuesto del municipio que gobierna (solo intendentes con página de presupuesto). */
+  municipalBudget?: {
+    slug: string;
+    name: string;
+    year: number;
+    partial: boolean;
+    cutoff: string;
+    accrued: number;
+    perCapitaReal: number | null;
+    reference: string | null;
+  };
   nombre: string;
   /** Aclaración publicada junto al nombre (suspensión, licencia). */
   nota: string | null;

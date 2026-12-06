@@ -102,6 +102,53 @@ describe("officialProfile", () => {
   });
 });
 
+describe("officialProfile: lo que tiene a cargo", () => {
+  const base = { ...official, grupo: "ejecutivo", bloque: null, seccion: null, municipalities: [], elected: [] };
+  const ctx = { wealth: null, affiliation: null };
+
+  test("el organismo del Ejecutivo, con personal y costo", () => {
+    const p = {
+      ...base,
+      agency: {
+        slug: "produccion",
+        name: "Ministerio de Producción",
+        staff: 219,
+        staffPeriod: "2026-T2",
+        annualCostReal: 9.2e9,
+        reference: "sep 2026",
+      },
+    } as unknown as Parameters<typeof officialProfile>[0];
+    expect(officialProfile(p, ctx)).toEqual([
+      "Ministerio de Producción, el organismo de Ana Pérez, liquidó 219 cargos de planta en el 2.º trimestre de 2026 y su personal costó $ 9,2 mil millones en el último año completo, a valores de sep 2026.",
+    ]);
+  });
+
+  test("el presupuesto del municipio, con el corte si el año sigue en curso", () => {
+    const p = {
+      ...base,
+      grupo: "intendentes",
+      municipalBudget: {
+        slug: "lavalle",
+        name: "Lavalle",
+        year: 2026,
+        partial: true,
+        cutoff: "junio de 2026",
+        accrued: 15.2e9,
+        perCapitaReal: 346_149,
+        reference: "sep 2026",
+      },
+    } as unknown as Parameters<typeof officialProfile>[0];
+    expect(officialProfile(p, ctx)).toEqual([
+      "La Municipalidad de Lavalle, que gobierna Ana Pérez, gastó $ 15,2 mil millones entre enero y junio de 2026 ($ 346.149 por habitante, a valores de sep 2026).",
+    ]);
+  });
+
+  test("sin organismo ni presupuesto, o con el organismo sin cifras, no se escribe nada", () => {
+    const p = { ...base, agency: { slug: "x", name: "Secretaría X" } } as unknown as Parameters<typeof officialProfile>[0];
+    expect(officialProfile(p, ctx)).toEqual([]);
+  });
+});
+
 describe("supplierSummary", () => {
   test("monto, procesos, años, quién es y quién le compra más", () => {
     expect(

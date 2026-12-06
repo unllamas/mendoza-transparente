@@ -1212,6 +1212,20 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
                 },
               ]
             : []),
+          ...(p.municipalBudget
+            ? [
+                {
+                  titulo: "Presupuesto a cargo",
+                  items: [
+                    {
+                      texto: `Presupuesto ${p.municipalBudget.year} de ${p.municipalBudget.name}`,
+                      href: `/municipios/${p.municipalBudget.slug}/presupuesto/${p.municipalBudget.year}`,
+                    },
+                  ],
+                },
+              ]
+            : []),
+          ...(p.agency ? [{ titulo: "Organismo a cargo", items: [{ texto: p.agency.name, href: `/gobierno/${p.agency.slug}` }] }] : []),
           {
             titulo: "Elecciones que ganó",
             items: (p.elected ?? []).map((e) => ({

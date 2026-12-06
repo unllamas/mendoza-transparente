@@ -531,6 +531,17 @@ function Territorio({ persona: p }: { persona: Funcionario }) {
             </Link>
           </li>
         ))}
+        {p.municipalBudget && (
+          <li>
+            <Link
+              to="/municipios/$slug/presupuesto/$anio"
+              params={{ slug: p.municipalBudget.slug, anio: String(p.municipalBudget.year) }}
+              className={buttonClassName({ variant: "secondary" })}
+            >
+              Presupuesto {p.municipalBudget.year} <RiArrowRightSLine className="size-5" aria-hidden />
+            </Link>
+          </li>
+        )}
       </ul>
     </section>
   );
