@@ -20,7 +20,7 @@ import { limpiarOrganismo } from "../src/lib.ts";
 import { budgetYearSummary, feesComparison, municipalitySummary } from "../src/municipality-summary.ts";
 import { NO_PUBLICADO_CATEGORIES } from "../src/no-publicado-categories.ts";
 import { NOINDEX } from "../src/noindex.ts";
-import { officialQuestions, officialSeoTitle } from "../src/official-questions.ts";
+import { officialQuestions, officialSeoTitle, SALARY_REQUEST } from "../src/official-questions.ts";
 import {
   dataAnswer,
   debtAnswers,
@@ -38,7 +38,9 @@ import {
   agencyProfile,
   agencySummary,
   agencySuppliers,
+  officialContext,
   officialPlace,
+  officialProfile,
   officialSummary,
   pesosText,
   supplierBuyers,
@@ -192,7 +194,8 @@ function cuerpo(o: {
   /** La pregunta que responde la página, visible como `<h2>` antes de la respuesta (la misma del `FAQPage`). */
   pregunta?: string;
   resumen: string;
-  datos?: [string, string][];
+  /** Filas de la tabla: etiqueta, valor y, si hace falta, un link en el valor. */
+  datos?: [string, string, string?][];
   secciones?: { titulo: string; items: { texto: string; href?: string }[] }[];
   /** Preguntas con su respuesta, al final: las mismas que van en el JSON-LD `FAQPage`. */
   preguntas?: [string, string][];
@@ -200,7 +203,9 @@ function cuerpo(o: {
   actualizado?: string;
 }): string {
   const migas = o.migas.map(([href, t]) => `<a href="${href}">${esc(t)}</a>`).join(" › ");
-  const datos = o.datos?.length ? `<dl>${o.datos.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>` : "";
+  const datos = o.datos?.length
+    ? `<dl>${o.datos.map(([k, v, href]) => `<dt>${esc(k)}</dt><dd>${href ? `<a href="${href}">${esc(v)}</a>` : esc(v)}</dd>`).join("")}</dl>`
+    : "";
   const secciones = (o.secciones ?? [])
     .filter((s) => s.items.length)
     .map(
@@ -1133,6 +1138,8 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
     const filiacion = p.partido ?? p.bloque;
     // El mismo resumen que muestra la ficha debajo del nombre (src/summaries.ts).
     const resumen = officialSummary(p);
+    // El texto propio de la ficha, comparado con su cámara o su cargo (el mismo que muestra React).
+    const perfil = officialProfile(p, officialContext(p, funcionarios.personas));
     // Las mismas preguntas que muestra la ficha en React (src/official-questions.ts).
     const questions = officialQuestions(p);
     const migas: Miga[] = [
@@ -1141,7 +1148,8 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
       [`/funcionarios/${p.role}`, ROLES[p.grupo].title],
       [path, p.nombre],
     ];
-    const datos: [string, string][] = [
+    const pedidoSueldo = SALARY_REQUEST[p.grupo];
+    const datos: [string, string, string?][] = [
       ["Cargo", p.cargo],
       ["Organismo", p.organismo],
       ...(p.partido ? ([["Partido o frente", p.partido]] as [string, string][]) : []),
@@ -1151,7 +1159,9 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         ? ([["Mandato", `${p.mandatoDesde ?? "?"}–${p.mandatoHasta ?? "?"}`]] as [string, string][])
         : []),
       ...(p.ddjj ? ([["Bienes declarados (valor fiscal)", pesos(p.ddjj.totalBienes)]] as [string, string][]) : []),
-      ["Sueldo", p.remuneracion.length ? p.remuneracion.map((r) => `${r.concepto}: ${pesos(r.monto)}`).join("; ") : "No publicado"],
+      p.remuneracion.length
+        ? ["Sueldo", p.remuneracion.map((r) => `${r.concepto}: ${pesos(r.monto)}`).join("; ")]
+        : ["Sueldo", "No publicado: se puede pedir con la Ley 9070", `/no-publicado${pedidoSueldo ? `?dato=${pedidoSueldo}` : ""}`],
     ];
     paginas.push({
       path,
@@ -1187,7 +1197,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
       html: cuerpo({
         migas,
         h1: `${p.nombre}, ${lugar}`,
-        resumen,
+        resumen: [resumen, ...perfil].join(" "),
         datos,
         preguntas: faqPairs(questions),
         secciones: [

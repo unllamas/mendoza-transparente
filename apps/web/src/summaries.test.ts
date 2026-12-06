@@ -3,7 +3,9 @@ import {
   agencyProfile,
   agencySummary,
   agencySuppliers,
+  officialContext,
   officialPlace,
+  officialProfile,
   officialSummary,
   supplierBuyers,
   supplierProfile,
@@ -24,9 +26,7 @@ const official = {
 
 describe("officialSummary", () => {
   test("los cargos con barra se dicen por la cámara, sin escribir el género con barra", () => {
-    expect(officialSummary(official)).toBe(
-      "Ana Pérez integra la Cámara de Diputados de Mendoza (Bloque Uno), con mandato hasta 2027. Su sueldo no está publicado.",
-    );
+    expect(officialSummary(official)).toBe("Ana Pérez integra la Cámara de Diputados de Mendoza (Bloque Uno), con mandato hasta 2027.");
   });
 
   test("el Senado de la Nación lleva «el»", () => {
@@ -46,7 +46,7 @@ describe("officialSummary", () => {
       remuneracion: [{ concepto: "Sueldo", monto: 6_100_000, periodo: "oct 2026", fuenteUrl: "" }],
     });
     expect(s).toBe(
-      "Ana Pérez es ministro de Producción de Mendoza. Declaró inmuebles y vehículos a su nombre por $ 41,7 millones a valor fiscal (1 vehículo). Cobra $ 6,1 millones brutos por mes.",
+      "Ana Pérez es ministro de Producción de Mendoza, cobra $ 6,1 millones brutos por mes y declaró inmuebles y vehículos a su nombre por $ 41,7 millones a valor fiscal (1 vehículo).",
     );
   });
 
@@ -58,6 +58,47 @@ describe("officialSummary", () => {
       cargo: "presidente provisional de la cámara",
     });
     expect(s).toStartWith("Ana Pérez es presidente provisional de la Cámara de Senadores de Mendoza (Bloque Uno)");
+  });
+});
+
+describe("officialProfile", () => {
+  const person = (nombre: string, total: number | null, bloque = "Bloque Uno") =>
+    ({
+      ...official,
+      nombre,
+      bloque,
+      seccion: "Primera sección electoral",
+      municipalities: [
+        { slug: "capital", name: "Capital" },
+        { slug: "lavalle", name: "Lavalle" },
+      ],
+      elected: [{ date: "2023-09-24", role: "Diputación provincial", place: "Primera sección electoral", party: bloque }],
+      ddjj: total === null ? null : { totalBienes: total, inmuebles: 1, rodados: 0 },
+    }) as unknown as Parameters<typeof officialProfile>[0];
+  const people = [
+    person("Ana Pérez", 30e6),
+    person("Beto Gómez", 10e6),
+    person("Carla Ruiz", 50e6, "Bloque Dos"),
+    person("Dante Sosa", 20e6),
+    person("Eva Luna", 40e6),
+    person("Fede Díaz", null),
+  ];
+
+  test("compara con su cámara y nombra solo lo de esa persona", () => {
+    const ana = people[0]!;
+    expect(officialProfile(ana, officialContext(ana, people))).toEqual([
+      "La banca de Ana Pérez corresponde a la primera sección electoral, que reúne 2 departamentos: Capital y Lavalle.",
+      "Según las actas de la Junta Electoral, ganó una elección: diputación provincial en 2023 (Primera sección electoral, por Bloque Uno).",
+      "Con $ 30 millones declarados, Ana Pérez tiene el 3.º patrimonio más alto de los 5 diputados provinciales con declaración publicada (la mitad declaró menos de $ 30 millones).",
+      "Bloque Uno tiene 5 de las 6 bancas de la Cámara de Diputados de Mendoza, contando la de Ana Pérez.",
+    ]);
+  });
+
+  test("si falta un dato, la oración no se escribe", () => {
+    const fede = { ...people[5]!, seccion: null, municipalities: [], elected: [] } as unknown as Parameters<typeof officialProfile>[0];
+    expect(officialProfile(fede, officialContext(fede, people))).toEqual([
+      "Bloque Uno tiene 5 de las 6 bancas de la Cámara de Diputados de Mendoza, contando la de Fede Díaz.",
+    ]);
   });
 });
 

@@ -45,12 +45,15 @@ function officialRole(p: Pick<Funcionario, "grupo" | "organismo" | "cargo">): st
   return `es ${place}${inMendoza ? "" : " de Mendoza"}`;
 }
 
-/** Quién es, qué declaró y cuánto cobra. */
+/**
+ * Quién es, cuánto cobra y qué declaró, en una oración con su nombre: es la descripción de la ficha y la respuesta a
+ * «¿Quién es…?». Lo que no está publicado no se nombra (el sueldo faltante va en la tabla, con el pedido).
+ */
 export function officialSummary(
   p: Pick<Funcionario, "nombre" | "grupo" | "organismo" | "cargo" | "partido" | "bloque" | "mandatoHasta" | "ddjj" | "remuneracion">,
 ): string {
   const filiacion = p.partido ?? p.bloque;
-  const quien = `${p.nombre} ${officialRole(p)}${filiacion ? ` (${filiacion})` : ""}${p.mandatoHasta ? `, con mandato hasta ${p.mandatoHasta}` : ""}.`;
+  const quien = `${p.nombre} ${officialRole(p)}${filiacion ? ` (${filiacion})` : ""}${p.mandatoHasta ? `, con mandato hasta ${p.mandatoHasta}` : ""}`;
   // Solo lo que declaró: «(1 vehículo)», no «(0 inmuebles y 1 vehículo)».
   const items = p.ddjj
     ? [
@@ -58,11 +61,93 @@ export function officialSummary(
         p.ddjj.rodados ? plural(p.ddjj.rodados, "vehículo", "vehículos") : null,
       ].filter(Boolean)
     : [];
-  const bienes = p.ddjj
-    ? `Declaró inmuebles y vehículos a su nombre por ${pesosText(p.ddjj.totalBienes)} a valor fiscal${items.length ? ` (${items.join(" y ")})` : ""}.`
-    : "";
-  const sueldo = p.remuneracion.length ? `Cobra ${pesosText(p.remuneracion[0]!.monto)} brutos por mes.` : "Su sueldo no está publicado.";
-  return [quien, bienes, sueldo].filter(Boolean).join(" ");
+  const extras = [
+    p.remuneracion.length ? `cobra ${pesosText(p.remuneracion[0]!.monto)} brutos por mes` : null,
+    p.ddjj
+      ? `declaró inmuebles y vehículos a su nombre por ${pesosText(p.ddjj.totalBienes)} a valor fiscal${items.length ? ` (${items.join(" y ")})` : ""}`
+      : null,
+  ].filter(Boolean);
+  if (extras.length === 2) return `${quien}, ${extras[0]} y ${extras[1]}.`;
+  if (extras.length === 1) return `${quien}${p.mandatoHasta ? "," : ""} y ${extras[0]}.`;
+  return `${quien}.`;
+}
+
+type ProfileOfficial = Pick<
+  Funcionario,
+  "nombre" | "grupo" | "organismo" | "partido" | "bloque" | "seccion" | "municipalities" | "elected" | "ddjj"
+>;
+
+/** Con quiénes se compara una ficha: las personas del mismo cargo (misma cámara, intendentes, gabinete). */
+export interface OfficialContext {
+  /** Puesto de su patrimonio declarado entre los de su mismo cargo con declaración (1 = el más alto). */
+  wealth: { rank: number; total: number; median: number } | null;
+  /** Cuántos de su mismo cargo comparten su partido o bloque, y cuántos son en total. */
+  affiliation: { same: number; total: number } | null;
+}
+
+/** Lo calcula una vez cada versión de la página (`scripts/paginas.ts` y la ficha en React) con la misma lista. */
+export function officialContext(p: ProfileOfficial, people: ProfileOfficial[]): OfficialContext {
+  const peers = people.filter((x) => x.grupo === p.grupo);
+  const declared = peers.filter((x) => x.ddjj).map((x) => x.ddjj!.totalBienes);
+  declared.sort((a, b) => b - a);
+  const mid = declared.length >> 1;
+  const median = declared.length % 2 ? declared[mid]! : (declared[mid - 1]! + declared[mid]!) / 2;
+  const own = p.bloque ?? p.partido;
+  return {
+    wealth: p.ddjj && declared.length >= 5 ? { rank: declared.indexOf(p.ddjj.totalBienes) + 1, total: declared.length, median } : null,
+    affiliation: own ? { same: peers.filter((x) => (x.bloque ?? x.partido) === own).length, total: peers.length } : null,
+  };
+}
+
+/** Cómo se nombra a las personas de cada cargo al compararlas: «de los 45 diputados provinciales con declaración». */
+const PEERS: Record<Funcionario["grupo"], string> = {
+  intendentes: "intendentes",
+  diputados_provincial: "diputados provinciales",
+  senado_provincial: "senadores provinciales",
+  diputados_nacional: "diputados nacionales por Mendoza",
+  senado_nacional: "senadores nacionales por Mendoza",
+  ejecutivo: "integrantes del gabinete",
+};
+
+const listJoin = (xs: string[]) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} y ${xs.at(-1)}` : (xs[0] ?? ""));
+
+/**
+ * Texto propio de la ficha, armado solo con sus datos (2 a 4 oraciones): qué departamentos representa, qué elecciones
+ * ganó, cómo se compara su patrimonio con el de su cámara y cuántas bancas tiene su bloque. Cada oración nombra algo
+ * que es solo de esa persona; si falta el dato, la oración no se escribe.
+ */
+export function officialProfile(p: ProfileOfficial, ctx: OfficialContext): string[] {
+  const out: string[] = [];
+  const legislator = p.grupo !== "intendentes" && p.grupo !== "ejecutivo";
+  if (legislator && p.seccion && p.municipalities.length)
+    out.push(
+      `La banca de ${p.nombre} corresponde a la ${p.seccion.toLowerCase()}, que reúne ${p.municipalities.length === 1 ? "el departamento" : `${p.municipalities.length} departamentos`}: ${listJoin(p.municipalities.map((m) => m.name))}.`,
+    );
+  const elected = [...(p.elected ?? [])].sort((a, b) => a.date.localeCompare(b.date));
+  if (elected.length)
+    out.push(
+      `Según las actas de la Junta Electoral, ganó ${elected.length === 1 ? "una elección" : `${nf.format(elected.length)} elecciones`}: ${listJoin(
+        elected.map((e) => `${e.role.toLowerCase()} en ${e.date.slice(0, 4)} (${e.place}${e.party ? `, por ${e.party}` : ""})`),
+      )}.`,
+    );
+  if (p.ddjj && ctx.wealth)
+    out.push(
+      `Con ${pesosText(p.ddjj.totalBienes)} declarados, ${p.nombre} tiene el ${ctx.wealth.rank}.º patrimonio más alto de los ${nf.format(ctx.wealth.total)} ${PEERS[p.grupo]} con declaración publicada (la mitad declaró menos de ${pesosText(ctx.wealth.median)}).`,
+    );
+  const own = p.bloque ?? p.partido;
+  if (own && ctx.affiliation) {
+    const { same, total } = ctx.affiliation;
+    // En la Legislatura, las bancas de la cámara; en el Congreso y en los municipios, las de Mendoza.
+    const provincial = p.grupo === "diputados_provincial" || p.grupo === "senado_provincial";
+    out.push(
+      provincial && same > 1
+        ? `${own} tiene ${nf.format(same)} de las ${nf.format(total)} bancas de la ${p.organismo}, contando la de ${p.nombre}.`
+        : same === 1
+          ? `De los ${nf.format(total)} ${PEERS[p.grupo]}, solo ${p.nombre} es de ${own}.`
+          : `De los ${nf.format(total)} ${PEERS[p.grupo]}, ${nf.format(same)} son de ${own}, como ${p.nombre}.`,
+    );
+  }
+  return out;
 }
 
 /** Cuánto le vendió al Estado, en cuántos procesos y años, y qué empresa es. */
