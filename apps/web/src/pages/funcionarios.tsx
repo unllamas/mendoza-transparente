@@ -27,6 +27,7 @@ import { Breadcrumbs, WithBreadcrumbs } from "@/components/breadcrumbs.tsx";
 import { FaqSection } from "@/components/faq-section.tsx";
 import { ListSearch } from "@/components/list-search.tsx";
 import { FuentesOficiales } from "@/components/official-sources.tsx";
+import { RowLink } from "@/components/row-link.tsx";
 import { ShareButton } from "@/components/share-button.tsx";
 import { TrackedSegmented } from "@/components/tracked-segmented.tsx";
 import { Career } from "@/features/officials/components/career.tsx";
@@ -207,7 +208,13 @@ function Lista({ id, titulo, personas, role }: { id: string; titulo: string; per
       <ul className={listVariants()}>
         {personas.map((p) => (
           <li key={p.id}>
-            <Link to="/funcionarios/$role/$slug" params={{ role: p.role, slug: p.slug }} className={listRowVariants()}>
+            <RowLink
+              path={`/funcionarios/${p.role}/${p.slug}`}
+              to="/funcionarios/$role/$slug"
+              params={{ role: p.role, slug: p.slug }}
+              className={listRowVariants()}
+              trailing={<RiArrowRightSLine className="size-5 shrink-0 text-text-link" aria-hidden />}
+            >
               <PersonAvatar
                 name={p.nombre}
                 photo={p.foto}
@@ -224,8 +231,7 @@ function Lista({ id, titulo, personas, role }: { id: string; titulo: string; per
                   hasta {p.mandatoHasta}
                 </span>
               )}
-              <RiArrowRightSLine className="size-5 shrink-0 text-text-link" aria-hidden />
-            </Link>
+            </RowLink>
           </li>
         ))}
       </ul>
