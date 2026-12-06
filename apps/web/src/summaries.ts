@@ -9,7 +9,7 @@
  * Solo hechos con su número, sin adjetivos (ver `docs/procesos/metodologia.md`).
  */
 import { limpiarOrganismo } from "./lib.ts";
-import type { Funcionario, OrganismoDetalle, ProveedorDetalle } from "./types.ts";
+import type { AgencyDetail, Funcionario, OrganismoDetalle, ProveedorDetalle } from "./types.ts";
 
 const nf = new Intl.NumberFormat("es-AR");
 const nf1 = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 });
@@ -322,3 +322,39 @@ export const supplierName = (nombre: string) =>
     .replace(/\.{2,}/g, ".")
     .replace(/\s+/g, " ")
     .trim();
+
+/**
+ * Lo que agrega la ficha de un organismo del Ejecutivo (/gobierno/<slug>): su puesto por personal y por costo entre
+ * los organismos del informe de Responsabilidad Fiscal, y sus tres proveedores principales con ficha. Solo con datos
+ * presentes; el mismo texto en el prerender y en React.
+ */
+export function governmentAgencyProfile(
+  a: Pick<AgencyDetail, "name" | "staffRank" | "costRank" | "budget" | "teamTotal"> & {
+    purchases: { topSuppliers: { name: string; amount: number; slug: string | null }[] } | null;
+  },
+): string[] {
+  const out: string[] = [];
+  if (a.staffRank && a.staffRank.of > 1)
+    out.push(
+      `${a.name} es el ${nf.format(a.staffRank.position)}.º organismo con más cargos de planta de los ${nf.format(a.staffRank.of)} del informe de Responsabilidad Fiscal${a.costRank ? ` y el ${nf.format(a.costRank.position)}.º en costo del personal` : ""}.`,
+    );
+  // Cargos ocupados según la Ley de Presupuesto: el último año aprobado contra el primero de la serie, y el proyecto.
+  const approved = a.budget.filter((b) => !b.project);
+  const last = approved.at(-1);
+  const first = approved[0];
+  const project = a.budget.find((b) => b.project);
+  if (last)
+    out.push(
+      `La Ley de Presupuesto ${last.year} le asigna a ${a.name} ${nf.format(last.positions)} cargos ocupados${first && first.year < last.year ? `, contra ${nf.format(first.positions)} en ${first.year}` : ""}${project ? `; el proyecto ${project.year} prevé ${nf.format(project.positions)}` : ""}.`,
+    );
+  if (a.teamTotal >= 2)
+    out.push(
+      `La Oficina de Ética Pública registra ${nf.format(a.teamTotal)} personas de ${a.name} obligadas a presentar declaración jurada.`,
+    );
+  const top = (a.purchases?.topSuppliers ?? []).filter((s) => s.slug).slice(0, 3);
+  if (top.length)
+    out.push(
+      `${top.length === 1 ? "Su principal proveedor" : "Sus principales proveedores"} en COMPR.AR ${top.length === 1 ? "es" : "son"} ${joinList(top.map((s) => `${s.name} (${pesosText(s.amount)})`))}.`,
+    );
+  return out;
+}

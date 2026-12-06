@@ -800,6 +800,9 @@ export interface AgencySummary {
 }
 
 export interface AgencyDetail extends AgencySummary {
+  /** Puesto por cargos de planta y por costo del personal entre los organismos del informe (1 = el más grande). */
+  staffRank: { position: number; of: number } | null;
+  costRank: { position: number; of: number } | null;
   whatItDoes: string | null;
   points: string[];
   law: string | null;

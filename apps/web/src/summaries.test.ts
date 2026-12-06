@@ -3,6 +3,7 @@ import {
   agencyProfile,
   agencySummary,
   agencySuppliers,
+  governmentAgencyProfile,
   officialContext,
   officialPlace,
   officialProfile,
@@ -256,5 +257,38 @@ describe("agencyProfile", () => {
       "Otro proveedor grande de Hospital X es Dos S.R.L. (10 %).",
       "Hospital X compra por contratación directa más que la mitad de los organismos: 80 % de sus procesos, contra una mediana de 44 % entre los organismos con ficha.",
     ]);
+  });
+});
+
+describe("governmentAgencyProfile", () => {
+  test("puesto, presupuesto, equipo y proveedores con ficha", () => {
+    expect(
+      governmentAgencyProfile({
+        name: "Caja X",
+        staffRank: { position: 20, of: 21 },
+        costRank: { position: 19, of: 21 },
+        budget: [
+          { year: 2020, positions: 17, vacancies: null, project: false },
+          { year: 2026, positions: 23, vacancies: 1, project: false },
+          { year: 2027, positions: 20, vacancies: 2, project: true },
+        ],
+        teamTotal: 7,
+        purchases: {
+          topSuppliers: [
+            { name: "Uno S.A.", amount: 385_679, slug: "uno" },
+            { name: "Persona", amount: 1_000, slug: null },
+          ],
+        },
+      }),
+    ).toEqual([
+      "Caja X es el 20.º organismo con más cargos de planta de los 21 del informe de Responsabilidad Fiscal y el 19.º en costo del personal.",
+      "La Ley de Presupuesto 2026 le asigna a Caja X 23 cargos ocupados, contra 17 en 2020; el proyecto 2027 prevé 20.",
+      "La Oficina de Ética Pública registra 7 personas de Caja X obligadas a presentar declaración jurada.",
+      "Su principal proveedor en COMPR.AR es Uno S.A. ($ 385.679).",
+    ]);
+  });
+
+  test("sin datos no escribe nada", () => {
+    expect(governmentAgencyProfile({ name: "Y", staffRank: null, costRank: null, budget: [], teamTotal: 1, purchases: null })).toEqual([]);
   });
 });
