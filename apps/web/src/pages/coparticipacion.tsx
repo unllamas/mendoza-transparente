@@ -10,9 +10,11 @@ import { formatMoneda } from "@/celdas.ts";
 import { LineChart } from "@/charts/line-chart.tsx";
 import { MapaMendoza } from "@/charts/mapa.tsx";
 import { FuentesOficiales } from "@/components/official-sources.tsx";
+import { SectionAnswer } from "@/components/section-answer.tsx";
 import { ShareButton } from "@/components/share-button.tsx";
 import { GOBIERNOS } from "@/gobiernos.ts";
 import { formatNumber } from "@/lib.ts";
+import { revenueShareAnswer } from "@/section-answers.ts";
 import { slug } from "@/slug.ts";
 import type { CoparticipacionTema } from "@/types.ts";
 import { useUrlText } from "@/url-state.ts";
@@ -37,6 +39,7 @@ export function CoparticipacionPage() {
         La provincia reparte entre los 18 municipios una parte de lo que recauda y de lo que le manda Nación (coparticipación). Todo está en
         pesos de {tema.referencia}, para que se pueda comparar entre años.
       </PageHeader>
+      <SectionAnswer item={revenueShareAnswer(tema)} />
       <div className="grid gap-3 md:grid-cols-3">
         <StatTile
           icon={RiCoinsLine}

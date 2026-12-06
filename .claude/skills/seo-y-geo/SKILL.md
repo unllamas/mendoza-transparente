@@ -10,7 +10,8 @@ Fuente completa: `docs/procesos/web.md`, secciones "SEO y GEO" y "La portada com
 ## Cada página nueva
 
 1. **Registrarla en `apps/web/scripts/paginas.ts`:**
-   - `title`: hasta 60 caracteres, con la palabra que la gente busca y **nunca cortado con «…»**: pasarle a `titulo()` opciones de la mejor a la más corta (corta por palabra con `tituloSinElipsis()` de `src/seo.ts`).
+   - `title`: hasta 60 caracteres, con la palabra que la gente busca y **nunca cortado con «…»**: pasarle a `titulo()` opciones de la mejor a la más corta (corta por palabra con `tituloSinElipsis()` de `src/seo.ts`). La `description`, de 140 a 160 y tampoco con «…»: `descripcionSinElipsis()`.
+   - Si la página responde una pregunta que se busca, la pregunta va visible como `<h2>` con la respuesta abajo (`src/section-answers.ts`, el mismo texto en el prerender y en React).
    - `description`: hasta 160, armada con el dato real.
    - `og`: la cifra principal para la imagen para compartir.
    - `ld`: JSON-LD de schema.org (`Person`, `Organization`, `GovernmentOrganization`, `AdministrativeArea`, `Legislation`, `Dataset`, `DefinedTermSet`, siempre `BreadcrumbList`, y `FAQPage` con las preguntas que hace la gente).

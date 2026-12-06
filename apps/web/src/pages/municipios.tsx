@@ -27,12 +27,14 @@ import { LandscapePhoto } from "@/components/landscape-photo.tsx";
 import { MunicipalTransparencySection } from "@/components/municipal-transparency.tsx";
 import { FuentesOficiales } from "@/components/official-sources.tsx";
 import { RowLink } from "@/components/row-link.tsx";
+import { SectionAnswer } from "@/components/section-answer.tsx";
 import { ShareButton } from "@/components/share-button.tsx";
 import { StaffChange } from "@/components/staff-change.tsx";
 import { TrackedSegmented } from "@/components/tracked-segmented.tsx";
 import { formatDate, formatNumber } from "@/lib.ts";
 import { municipalitySummary } from "@/municipality-summary.ts";
 import { DEFAULT_PHOTO, municipalityPhoto } from "@/photos.ts";
+import { municipalitiesAnswer } from "@/section-answers.ts";
 import { slug } from "@/slug.ts";
 import type { MunicipioPagina } from "@/types.ts";
 import { useUrlOption } from "@/url-state.ts";
@@ -104,6 +106,7 @@ export function MunicipiosPage() {
           <PageHeader action={<ShareButton />} title="Los 18 municipios de Mendoza">
             Quién gobierna cada uno, cuántos habitantes tiene, cuánta coparticipación recibe, cuánto personal tiene y qué publica.
           </PageHeader>
+          <SectionAnswer item={municipalitiesAnswer(municipios)} />
         </WithBreadcrumbs>
       </div>
       <TrackedSegmented label="Ver en el mapa" options={METRICS} value={metric} onChange={setMetric} />

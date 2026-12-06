@@ -28,12 +28,14 @@ import { FaqSection } from "@/components/faq-section.tsx";
 import { ListSearch } from "@/components/list-search.tsx";
 import { FuentesOficiales } from "@/components/official-sources.tsx";
 import { RowLink } from "@/components/row-link.tsx";
+import { SectionAnswer } from "@/components/section-answer.tsx";
 import { ShareButton } from "@/components/share-button.tsx";
 import { TrackedSegmented } from "@/components/tracked-segmented.tsx";
 import { Career } from "@/features/officials/components/career.tsx";
 import { TripRows } from "@/features/officials/components/trip-rows.tsx";
 import { formatDate, formatNumber, normalizeText } from "@/lib.ts";
 import { officialQuestions, SALARY_REQUEST } from "@/official-questions.ts";
+import { roleAnswer } from "@/section-answers.ts";
 import { ROLES, roleBySlug, slug } from "@/slug.ts";
 import { officialSummary } from "@/summaries.ts";
 import type { Funcionario, FuncionariosTema, GrupoFuncionario, PartyRef } from "@/types.ts";
@@ -260,6 +262,9 @@ export function RolePage() {
           {chamber?.intro ?? r.description}
         </PageHeader>
       </WithBreadcrumbs>
+      {!legislature && (
+        <SectionAnswer item={roleAnswer(key as Exclude<typeof key, "diputados_provincial" | "senado_provincial">, people)} />
+      )}
       {legislature && <Bloques personas={people} />}
       {sections.map((sec) => {
         const list = sec === null ? people : people.filter((p) => (p.seccion ?? "Sin sección") === sec);

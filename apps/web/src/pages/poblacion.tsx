@@ -9,9 +9,11 @@ import { getRouteApi, Link } from "@tanstack/react-router";
 import { LineChart } from "@/charts/line-chart.tsx";
 import { MapaMendoza } from "@/charts/mapa.tsx";
 import { FuentesOficiales } from "@/components/official-sources.tsx";
+import { SectionAnswer } from "@/components/section-answer.tsx";
 import { ShareButton } from "@/components/share-button.tsx";
 import { TrackedSegmented } from "@/components/tracked-segmented.tsx";
 import { formatNumber } from "@/lib.ts";
+import { populationAnswer } from "@/section-answers.ts";
 import { slug } from "@/slug.ts";
 import type { PoblacionTema } from "@/types.ts";
 import { useUrlOption, useUrlText } from "@/url-state.ts";
@@ -39,6 +41,7 @@ export function PoblacionPage() {
         Población de la provincia y de cada departamento según los censos 2010 y 2022, y las proyecciones oficiales de INDEC para los años
         sin censo.
       </PageHeader>
+      <SectionAnswer item={populationAnswer(tema)} />
       <div className="grid gap-3 md:grid-cols-3">
         <StatTile icon={RiGroupLine} label={`Habitantes en ${tema.anioActual}`} value={personas(tema.actual)} note="Proyección INDEC" />
         <StatTile icon={RiLineChartLine} label="Crecimiento entre censos" value={porcentaje(variacionProv)} note="De 2010 a 2022" />

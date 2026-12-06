@@ -263,12 +263,6 @@ export const PAGES: Record<string, PageMeta> = {
   },
 };
 
-function recortar(texto: string, max: number): string {
-  if (texto.length <= max) return texto;
-  const corte = texto.slice(0, max - 1);
-  return `${corte.slice(0, corte.lastIndexOf(" ") > 0 ? corte.lastIndexOf(" ") : corte.length).replace(/[\s,.;:]+$/, "")}…`;
-}
-
 /** Palabras que no pueden cerrar un título cortado («…terreno en», «…obras de»). */
 const COLGANTES = /\s+(?:a|al|como|con|de|del|desde|e|el|en|entre|hasta|la|las|lo|los|más|o|para|por|que|se|sin|sobre|su|sus|un|una|y)$/i;
 /**
@@ -290,6 +284,57 @@ export function tituloSinElipsis(texto: string, max: number): string {
   return t;
 }
 /**
+ * Descripción para buscadores sin «…»: suma oraciones enteras mientras entren en `max`. Cada parte es una oración o una
+ * lista de alternativas, de la más larga a la más corta: entra la primera que cabe, o ninguna. Si ni la primera oración
+ * entra, se corta en una palabra con sentido y se cierra con punto. Una descripción cortada con «…» se lee como
+ * generada en serie y Google la reemplaza por otro texto de la página.
+ */
+export function descripcionSinElipsis(parts: (string | string[])[], max = 160): string {
+  let out = "";
+  const fits = (o: string) => (out ? out.length + 1 : 0) + o.length <= max;
+  const add = (o: string) => {
+    out = out ? `${out} ${o}` : o;
+  };
+  for (const part of parts) {
+    if (typeof part !== "string") {
+      const fit = part.map((o) => o.replace(/\s+/g, " ").trim()).find((o) => o && fits(o));
+      if (fit) add(fit);
+      continue;
+    }
+    // Las oraciones de un texto entran en orden y sin saltear ninguna: saltear una deja la siguiente sin contexto.
+    for (const sentence of part
+      .replace(/\s+/g, " ")
+      .trim()
+      .split(/(?<=[.?!])\s+(?=[¿A-ZÁÉÍÓÚÑ0-9])/)) {
+      if (fits(sentence)) add(sentence);
+      else {
+        if (!out) add(`${clauseCut(sentence, max - 1)}.`);
+        break;
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * Corta antes de una enumeración («: …») si deja al menos el 60 % del largo, así no queda una lista a medias; si
+ * no, en la última coma que deje 3/4; y si no hay, en una palabra con sentido.
+ */
+function clauseCut(text: string, max: number): string {
+  const head = text.slice(0, max + 1);
+  const list = head.lastIndexOf(": ");
+  if (list >= max * 0.6) return tituloSinElipsis(head.slice(0, list), max);
+  const comma = head.lastIndexOf(", ");
+  return comma >= max * 0.75 ? tituloSinElipsis(head.slice(0, comma), max) : tituloSinElipsis(text, max);
+}
+
+/** Títulos de /datos/<fuente> escritos como lo que la gente busca, para las fuentes que ya reciben esas búsquedas. */
+const DATA_TITLES: Record<string, string> = {
+  "boletin-oficial": "Boletín Oficial de Mendoza: leyes, decretos y resoluciones",
+  legislatura: "Legislatura de Mendoza: diputados, senadores y viáticos",
+};
+
+/**
  * Título de la ficha de una fuente. Antes se cortaba el nombre para que entrara la marca («Boletín Oficial de Mendoza
  * (índice…»): ahora, si no entra, se saca la aclaración entre paréntesis, y la marca va solo si sobra lugar.
  */
@@ -302,11 +347,17 @@ function dataTitle(name: string): string {
 /** Metadatos de /datos/<fuente> a partir de la fuente de index.json. */
 export function datosMeta(fuente: Pick<SourceMeta, "id" | "nombre" | "descripcion" | "organismo">): PageMeta {
   return {
-    title: dataTitle(fuente.nombre),
-    description: recortar(
-      `${fuente.descripcion} Datos abiertos de ${fuente.organismo} para descargar en CSV, con diccionario y fuente original. Mendoza Transparente.`,
-      160,
-    ),
+    title: DATA_TITLES[fuente.id] ?? dataTitle(fuente.nombre),
+    description: descripcionSinElipsis([
+      fuente.descripcion,
+      [
+        `Datos abiertos de ${fuente.organismo} para descargar en CSV, con diccionario y fuente original.`,
+        `Datos abiertos de ${fuente.organismo}, en CSV.`,
+        "Para descargar en CSV, con diccionario y fuente original.",
+        "Para descargar en CSV.",
+      ],
+      ["Mendoza Transparente."],
+    ]),
     ogSlug: `datos-${fuente.id}`,
     ogTitle: fuente.nombre,
     eyebrow: "DATOS",

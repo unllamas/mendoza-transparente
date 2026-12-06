@@ -12,7 +12,9 @@ import { type ColumnaVista, columnasVisibles } from "@/celdas.ts";
 import { useDetail } from "@/components/detail-sheet.tsx";
 import { FuentesOficiales } from "@/components/official-sources.tsx";
 import { PanelDetalle } from "@/components/purchase-detail.tsx";
+import { SectionAnswer } from "@/components/section-answer.tsx";
 import { formatBytes, formatDate, formatNumber, humanize, loadPreview } from "@/lib.ts";
+import { dataAnswer } from "@/section-answers.ts";
 import type { DatasetMeta, Preview } from "@/types.ts";
 import { useUrlText } from "@/url-state.ts";
 
@@ -56,6 +58,8 @@ export function DatosPage() {
           )}
         </p>
       </div>
+
+      <SectionAnswer item={dataAnswer(source, own)} />
 
       {own.length === 0 ? (
         <p className="text-text-secondary">Esta fuente todavía no tiene datos procesados.</p>
