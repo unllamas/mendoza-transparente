@@ -9,6 +9,8 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { formatDate, loadSources } from "@/lib.ts";
+import { loadPageDates, updatedText } from "@/page-dates.ts";
+import { normalizePath } from "@/seo.ts";
 import type { SourceCatalog, SourceMeta } from "@/types.ts";
 
 export const REPO = "https://github.com/unllamas/mendoza-transparente";
@@ -30,6 +32,15 @@ export function useFuentes(ids: string[]): SourceMeta[] | null {
   return ids.map((id) => catalog.sources.find((s) => s.id === id)).filter((s) => s !== undefined);
 }
 
+/** La fecha de la fuente de esta página (la del sitemap), o null mientras carga o si no figura. */
+function usePageDate(pathname: string): string | null {
+  const [dates, setDates] = useState<Record<string, string> | null>(null);
+  useEffect(() => {
+    loadPageDates().then(setDates, () => {});
+  }, []);
+  return dates?.[normalizePath(pathname)] ?? null;
+}
+
 const LINK = "inline-flex min-h-11 items-center gap-1 text-text-link hover:underline sm:min-h-0";
 
 /**
@@ -41,12 +52,15 @@ const LINK = "inline-flex min-h-11 items-center gap-1 text-text-link hover:under
 export function FuentesOficiales({ ids }: { ids: string[] }) {
   const fuentes = useFuentes(ids);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const updated = usePageDate(pathname);
   if (fuentes?.length === 0) return null;
   return (
     <Section id="fuentes" title="Fuentes oficiales de esta página">
       <p className="-mt-2 max-w-2xl text-body-regular text-text-tertiary text-pretty">
         De dónde sale cada dato de esta página. Guardamos una copia de lo que descargamos, por si el original cambia o se borra.
       </p>
+      {/* La línea está siempre (vacía mientras carga), así la sección no crece cuando llega la fecha. */}
+      <p className="-mt-2 min-h-[1lh] text-body-regular text-text-secondary">{updated && `${updatedText(updated)}.`}</p>
       <ul className={listVariants()}>
         {/* Mientras carga el catálogo, una fila por fuente mantiene el alto de la sección: la página no se mueve cuando llega. */}
         {fuentes === null &&

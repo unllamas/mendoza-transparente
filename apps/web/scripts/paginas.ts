@@ -21,6 +21,7 @@ import { budgetYearSummary, feesComparison, municipalitySummary } from "../src/m
 import { NO_PUBLICADO_CATEGORIES } from "../src/no-publicado-categories.ts";
 import { NOINDEX } from "../src/noindex.ts";
 import { officialQuestions, officialSeoTitle, SALARY_REQUEST } from "../src/official-questions.ts";
+import { updatedText } from "../src/page-dates.ts";
 import {
   dataAnswer,
   debtAnswers,
@@ -201,7 +202,6 @@ function cuerpo(o: {
   /** Preguntas con su respuesta, al final: las mismas que van en el JSON-LD `FAQPage`. */
   preguntas?: [string, string][];
   fuente?: { nombre: string; url?: string };
-  actualizado?: string;
 }): string {
   const migas = o.migas.map(([href, t]) => `<a href="${href}">${esc(t)}</a>`).join(" › ");
   const datos = o.datos?.length
@@ -223,13 +223,14 @@ function cuerpo(o: {
   // El mismo título que la sección de React (FuentesOficiales), con el link para reportar un error en esta página.
   const path = o.migas.at(-1)?.[0] ?? "/";
   const fuente = o.fuente
-    ? `<section><h2>Fuentes oficiales de esta página</h2><p>${o.fuente.url ? `<a href="${esc(o.fuente.url)}" rel="noopener">${esc(o.fuente.nombre)}</a>` : esc(o.fuente.nombre)}.${
-        o.actualizado ? ` Actualizado el ${fechaLarga(o.actualizado)}.` : ""
-      }</p><p><a href="/participar?tipo=error&amp;pagina=${encodeURIComponent(path)}">Reportar un error en esta página</a></p></section>`
-    : "";
+    ? `<section><h2>Fuentes oficiales de esta página</h2><p>${o.fuente.url ? `<a href="${esc(o.fuente.url)}" rel="noopener">${esc(o.fuente.nombre)}</a>` : esc(o.fuente.nombre)}.</p><p>${ACTUALIZADO}</p><p><a href="/participar?tipo=error&amp;pagina=${encodeURIComponent(path)}">Reportar un error en esta página</a></p></section>`
+    : `<p>${ACTUALIZADO}</p>`;
   const nav = `<nav aria-label="Secciones"><ul>${NAV.map(([h, t]) => `<li><a href="${h}">${t}</a></li>`).join("")}</ul></nav>`;
   return `<div class="prerender">${nav}<main><nav aria-label="Ruta">${migas}</nav><h1>${esc(o.h1)}</h1>${o.pregunta ? `<h2>${esc(o.pregunta)}</h2>` : ""}<p>${esc(o.resumen)}</p>${datos}${secciones}${preguntas}${fuente}</main></div>`;
 }
+
+/** Lugar de «Actualizado el …» en el HTML: se completa al final de construirPaginas() con el `lastmod` de la página. */
+const ACTUALIZADO = "<!--actualizado-->";
 
 const breadcrumb = (migas: Miga[]) => ({
   "@type": "BreadcrumbList",
@@ -394,7 +395,6 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
           },
         ],
         fuente: { nombre: "Ministerio de Hacienda y Finanzas de Mendoza", url: fuente("hacienda-deuda-stock")?.url },
-        actualizado: lastFetch("hacienda-deuda-stock"),
       }),
       lastmod: lastFetch("hacienda-deuda-stock"),
       prioridad: 0.8,
@@ -433,7 +433,6 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
           },
         ],
         fuente: { nombre: "Ministerio de Hacienda y Finanzas de Mendoza", url: fuente("hacienda-participacion-municipal")?.url },
-        actualizado: lastFetch("hacienda-participacion-municipal"),
       }),
       lastmod: lastFetch("hacienda-participacion-municipal"),
       prioridad: 0.8,
@@ -468,7 +467,6 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
           },
         ],
         fuente: { nombre: "Dirección Nacional de Asuntos Provinciales", url: fuente("dnap-ocupacion")?.url },
-        actualizado: lastFetch("dnap-ocupacion"),
       }),
       lastmod: lastFetch("dnap-ocupacion"),
       prioridad: 0.7,
@@ -533,7 +531,6 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         resumen,
         datos: r.porImpuesto.map((i) => [i.nombre, pesos(i.actual)]),
         fuente: { nombre: "Administración Tributaria Mendoza (ATM)", url: fuente("atm-recaudacion")?.url },
-        actualizado: lastFetch("atm-recaudacion"),
       }),
       lastmod: lastFetch("atm-recaudacion"),
       prioridad: 0.7,
@@ -560,7 +557,6 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         resumen: hubResumen,
         secciones: [{ titulo: "Universidades", items: [{ texto: "Universidad Nacional de Cuyo", href: "/universidades/uncuyo" }] }],
         fuente: { nombre: "Presupuesto Abierto, Ministerio de Economía", url: fuente("universidades-presupuesto")?.url },
-        actualizado: lastFetch("universidades-presupuesto"),
       }),
       lastmod: lastFetch("universidades-presupuesto"),
       prioridad: 0.6,
@@ -588,7 +584,6 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
             ]
           : [],
         fuente: { nombre: "Presupuesto Abierto y Anuario de Estadísticas Universitarias", url: fuente("universidades-presupuesto")?.url },
-        actualizado: lastFetch("universidades-presupuesto"),
       }),
       lastmod: lastFetch("universidades-presupuesto"),
       prioridad: 0.6,
@@ -1836,7 +1831,6 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
             nombre: "Anexos de la Ley de Responsabilidad Fiscal publicados por el municipio",
             url: y.sources.spending ?? undefined,
           },
-          actualizado: lastFetch("municipios-lrf"),
         }),
         lastmod: lastFetch("municipios-lrf"),
         prioridad: y.partial ? 0.6 : 0.7,
@@ -1929,7 +1923,6 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
           },
         ],
         fuente: { nombre: "Fichas oficiales de ARCA, la ATM y cada municipio, y ordenanzas tarifarias del Boletín Oficial" },
-        actualizado: guide.verified,
       }),
       lastmod: guide.verified,
       prioridad: 0.8,
@@ -2038,7 +2031,6 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
               },
             ],
             fuente: { nombre: `Ficha oficial de la Municipalidad de ${m.nombre} y su ordenanza tarifaria` },
-            actualizado: procedure.verified,
           }),
           lastmod: procedure.verified,
           prioridad: 0.7,
@@ -2120,7 +2112,6 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
               nombre: `Ordenanza tarifaria ${fees.ordinance.number} de ${m.nombre}, Boletín Oficial`,
               url: fees.ordinance.href || undefined,
             },
-            actualizado: fees.verified,
           }),
           lastmod: fees.verified,
           prioridad: 0.7,
@@ -2506,7 +2497,6 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
           },
         ],
         fuente: { nombre: s.organismo, url: s.url },
-        actualizado: s.raw.lastFetch ?? undefined,
       }),
       lastmod: (s.raw.lastFetch ?? index.generatedAt).slice(0, 10),
       prioridad: 0.4,
@@ -2519,6 +2509,8 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
 
   // Fichas finas sin señal: siguen existiendo, pero fuera del índice (lista y criterio en src/noindex.ts).
   for (const p of paginas) if (NOINDEX.has(p.path)) p.indexar = false;
+  // «Actualizado el …» con la fecha de la fuente, la misma del sitemap y del dateModified (src/page-dates.ts).
+  for (const p of paginas) p.html = p.html.replace(ACTUALIZADO, `${updatedText(p.lastmod)}.`);
 
   // Ninguna página puede enlazar a una ficha de organismo fusionada (#201): esas rutas redirigen con un 301.
   const fusionadas = /href="\/organismos\/(?:[^"]*-2|[^"]*pcial[^"]*|direcc-[^"]*)"/;

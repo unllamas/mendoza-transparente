@@ -257,6 +257,12 @@ await writeFile(
   ),
 );
 
+// La fecha de cada página, para el «Actualizado el …» que muestra React (src/page-dates.ts): la misma del sitemap.
+await writeFile(
+  join(DIST, "data", "fechas.json"),
+  JSON.stringify(Object.fromEntries(paginas.map((p) => [p.path, p.lastmod.slice(0, 10)]))),
+);
+
 // Un sitemap por tipo de página, bajo un índice en sitemap.xml (la URL que ya conocen Search Console y Bing):
 // así Search Console muestra cuántas páginas de cada tipo indexa. Las páginas con `indexar: false` no van.
 const SITEMAP_GROUPS = ["funcionarios", "municipios", "proveedores", "organismos", "leyes", "partidos", "gobierno", "datos"];
