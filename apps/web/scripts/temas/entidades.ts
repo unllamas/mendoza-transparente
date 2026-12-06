@@ -238,6 +238,7 @@ export function buildOrganismosYProveedores(
 
   mkdirSync(join(outDir, "organismos"), { recursive: true });
   const organismos: OrganismoResumen[] = [];
+  const detalles: OrganismoDetalle[] = [];
   for (const [s, { compradores }] of porSlug) {
     // El nombre y el código de presupuesto salen de la variante con más procesos.
     compradores.sort((a, b) => b[1].length - a[1].length);
@@ -289,6 +290,7 @@ export function buildOrganismosYProveedores(
     organismos.push(resumen);
     const detalle: OrganismoDetalle = {
       ...resumen,
+      medianDirect: null,
       referenciaReal: inflacion?.referencia ?? null,
       porAnio,
       proveedores: [...provMap]
@@ -307,8 +309,17 @@ export function buildOrganismosYProveedores(
           monto: (adjPorOcid.get(p.ocid!) ?? []).reduce((acc, a) => acc + (Number(a.monto) || 0), 0) || null,
         })),
     };
-    writeFileSync(join(outDir, "organismos", `${s}.json`), JSON.stringify(detalle));
+    detalles.push(detalle);
   }
+  // La mediana de contratación directa de todos los organismos con ficha: cada ficha se compara con ella.
+  const directas = organismos.map((o) => o.pctDirecta).sort((a, b) => a - b);
+  const mitad = directas.length >> 1;
+  const medianaDirecta = directas.length ? (directas.length % 2 ? directas[mitad]! : (directas[mitad - 1]! + directas[mitad]!) / 2) : null;
+  for (const d of detalles)
+    writeFileSync(
+      join(outDir, "organismos", `${d.slug}.json`),
+      JSON.stringify({ ...d, medianDirect: medianaDirecta } satisfies OrganismoDetalle),
+    );
   organismos.sort((a, b) => b.total - a.total);
   return { organismos, proveedores };
 }

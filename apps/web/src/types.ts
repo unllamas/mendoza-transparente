@@ -148,6 +148,10 @@ export interface ProveedorDetalle {
   primera: string;
   ultima: string;
   organismos: { nombre: string; monto: number; procesos: number }[];
+  /** Procesos ganados que fueron contrataciones directas. */
+  directas: number;
+  /** Puesto por monto adjudicado entre las personas jurídicas que le vendieron al Estado (1 = la que más). */
+  rank: { position: number; of: number } | null;
   /** Monto nominal y en pesos de hoy (referenciaReal) por año, incluidos los años sin adjudicaciones. */
   porAnio: { anio: number; monto: number; real: number }[];
   referenciaReal: string | null;
@@ -686,6 +690,8 @@ export interface OrganismoResumen {
 }
 
 export interface OrganismoDetalle extends OrganismoResumen {
+  /** Mediana del % de contratación directa de todos los organismos con ficha, para comparar. */
+  medianDirect: number | null;
   referenciaReal: string | null;
   porAnio: { anio: number; monto: number; real: number }[];
   proveedores: { cuit: string; nombre: string; monto: number; procesos: number; slug: string | null }[];

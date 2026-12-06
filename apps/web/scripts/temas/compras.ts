@@ -45,6 +45,12 @@ export function buildCompras(procesos: CsvRow[], adjudicaciones: CsvRow[], outDi
   for (const a of activas) porCuit.set(a.proveedor_cuit!, [...(porCuit.get(a.proveedor_cuit!) ?? []), a]);
 
   mkdirSync(join(outDir, "proveedores"), { recursive: true });
+  // Puesto de cada empresa por monto adjudicado; las personas humanas no se perfilan ni se comparan.
+  const ranking = [...porCuit]
+    .filter(([cuit]) => porCuitEmpresa.get(cuit)?.tipo_persona === "juridica")
+    .map(([cuit, filas]) => [cuit, filas.reduce((s, a) => s + Number(a.monto), 0)] as const)
+    .sort((a, b) => b[1] - a[1]);
+  const puesto = new Map(ranking.map(([cuit], i) => [cuit, i + 1]));
   for (const [cuit, filas] of porCuit) {
     const organismos = new Map<string, { monto: number; procesos: Set<string> }>();
     const porAnio = new Map<string, number>();
@@ -84,6 +90,8 @@ export function buildCompras(procesos: CsvRow[], adjudicaciones: CsvRow[], outDi
       total: filas.reduce((s, a) => s + Number(a.monto), 0),
       adjudicaciones: filas.length,
       procesos: new Set(filas.map((a) => a.ocid)).size,
+      directas: new Set(filas.filter((a) => /directa/i.test(porOcid.get(a.ocid!)?.metodo_contratacion ?? "")).map((a) => a.ocid)).size,
+      rank: puesto.has(cuit) ? { position: puesto.get(cuit)!, of: ranking.length } : null,
       primera: fechas[0] ?? "",
       ultima: fechas.at(-1) ?? "",
       organismos: [...organismos]
