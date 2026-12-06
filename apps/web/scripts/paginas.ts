@@ -52,6 +52,7 @@ import type {
   UniversidadesTema,
   WeeklyUpdate,
 } from "../src/types.ts";
+import { NOINDEX } from "./noindex.ts";
 
 export interface Pagina {
   path: string;
@@ -2309,6 +2310,9 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
       indexar: s.id !== "poblacion",
     });
   }
+
+  // Fichas finas sin señal: siguen existiendo y enlazadas, pero fuera del índice (lista y criterio en noindex.ts).
+  for (const p of paginas) if (NOINDEX.has(p.path)) p.indexar = false;
 
   return paginas;
 }
