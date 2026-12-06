@@ -421,6 +421,14 @@ if (copaTema && poblacionTema && funcionariosTema) {
     const m = municipios.find((x) => x.slug === b.slug);
     if (m) m.budget = budgetSummary(b);
   }
+  // La ficha de cada intendente nombra el gasto de su municipio, con link a la página del presupuesto.
+  for (const p of funcionariosTema.personas) {
+    const m = p.grupo === "intendentes" ? municipios.find((x) => x.slug === p.municipalities[0]?.slug) : undefined;
+    if (!m?.budget) continue;
+    const { year, partial, cutoff, accrued, perCapitaReal, reference } = m.budget;
+    p.municipalBudget = { slug: m.slug, name: m.nombre, year, partial, cutoff, accrued, perCapitaReal, reference };
+  }
+  writeFileSync(join(OUT, "temas", "funcionarios.json"), JSON.stringify(funcionariosTema));
   // Páginas de trámites (/tramites/abrir-un-comercio, /municipios/<slug>/tramites/… y /tasas), del catálogo curado.
   const procedures = buildProcedures(
     leerCurado<Record<string, unknown>>("tramites.yaml"),

@@ -37,7 +37,7 @@ import { formatDate, formatNumber, normalizeText } from "@/lib.ts";
 import { officialQuestions, SALARY_REQUEST } from "@/official-questions.ts";
 import { roleAnswer } from "@/section-answers.ts";
 import { ROLES, roleBySlug, slug } from "@/slug.ts";
-import { officialSummary } from "@/summaries.ts";
+import { officialContext, officialProfile, officialSummary } from "@/summaries.ts";
 import type { Funcionario, FuncionariosTema, GrupoFuncionario, PartyRef } from "@/types.ts";
 import { useSetUrlParams, useUrlOption, useUrlText } from "@/url-state.ts";
 
@@ -308,7 +308,7 @@ export function FuncionarioPage() {
       current={{ label: p.nombre }}
     >
       <div className="flex max-w-2xl flex-col gap-10">
-        <FichaFuncionario persona={p} usd={usd} />
+        <FichaFuncionario persona={p} personas={personas} usd={usd} />
         <FaqSection items={officialQuestions(p)} trackId="official.faq.link" />
       </div>
     </WithBreadcrumbs>
@@ -358,8 +358,18 @@ function OfficialFace({ persona: p }: { persona: Funcionario }) {
 }
 
 /** Contenido de la ficha: foto, cargo, mandato, declaración jurada y sueldo publicado. */
-function FichaFuncionario({ persona: p, usd }: { persona: Funcionario; usd?: FuncionariosTema["usd"] }) {
+function FichaFuncionario({
+  persona: p,
+  personas,
+  usd,
+}: {
+  persona: Funcionario;
+  /** Todas las fichas: el texto propio compara a la persona con las de su mismo cargo. */
+  personas: Funcionario[];
+  usd?: FuncionariosTema["usd"];
+}) {
   const pedido = SALARY_REQUEST[p.grupo];
+  const perfil = officialProfile(p, officialContext(p, personas));
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-3">
@@ -371,6 +381,7 @@ function FichaFuncionario({ persona: p, usd }: { persona: Funcionario; usd?: Fun
       </div>
 
       <p className="text-headline-regular text-pretty text-text-secondary">{officialSummary(p)}</p>
+      {perfil.length > 0 && <p className="text-body-regular text-pretty text-text-secondary">{perfil.join(" ")}</p>}
 
       {p.nota && <Alert title="Atención">{p.nota}</Alert>}
 
@@ -520,6 +531,17 @@ function Territorio({ persona: p }: { persona: Funcionario }) {
             </Link>
           </li>
         ))}
+        {p.municipalBudget && (
+          <li>
+            <Link
+              to="/municipios/$slug/presupuesto/$anio"
+              params={{ slug: p.municipalBudget.slug, anio: String(p.municipalBudget.year) }}
+              className={buttonClassName({ variant: "secondary" })}
+            >
+              Presupuesto {p.municipalBudget.year} <RiArrowRightSLine className="size-5" aria-hidden />
+            </Link>
+          </li>
+        )}
       </ul>
     </section>
   );

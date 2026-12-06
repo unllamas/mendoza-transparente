@@ -1,7 +1,7 @@
 /**
  * Preguntas frecuentes de la ficha de cada funcionario (`/funcionarios/<cargo>/<nombre>`), con la respuesta primero:
  * «¿De qué partido es…?» (la consulta que más traía gente a las fichas de legisladores), «¿quién es?», «¿cuánto
- * gana?» y «¿qué declaró?».
+ * gana?» (solo si el sueldo está publicado: si no, lo dice la tabla con el pedido) y «¿qué declaró?».
  *
  * Lo usan las dos versiones de la página: `scripts/paginas.ts` (HTML, título y `FAQPage`) y `FuncionarioPage` en
  * React. Sin género con barra: el cargo se nombra por la cámara o el organismo (ver `officialSummary`).
@@ -48,7 +48,7 @@ export function officialQuestions(p: Official): FaqItem[] {
     const last = [...(p.elected ?? [])].sort((a, b) => b.date.localeCompare(a.date))[0];
     const legislator = p.grupo !== "intendentes";
     const where = legislator
-      ? `Integra el bloque ${affiliation} en ${p.organismo.startsWith("Senado") ? "el" : "la"} ${p.organismo}.`
+      ? `${p.nombre} integra el bloque ${affiliation} en ${p.organismo.startsWith("Senado") ? "el" : "la"} ${p.organismo}.`
       : `Es de ${affiliation}.`;
     const won = last
       ? ` En ${last.date.slice(0, 4)} ganó la ${last.role.toLowerCase()} (${last.place})${last.party ? ` por ${last.party}` : ""}.`
@@ -60,16 +60,13 @@ export function officialQuestions(p: Official): FaqItem[] {
     });
   }
   questions.push({ question: `¿Quién es ${p.nombre}?`, answer: officialSummary(p) });
-  const request = SALARY_REQUEST[p.grupo];
-  questions.push({
-    question: `¿Cuánto gana ${p.nombre}?`,
-    answer: p.remuneracion.length
-      ? `Cobra ${pesosText(p.remuneracion[0]!.monto)} brutos por mes, según la última liquidación publicada.`
-      : "Su sueldo no está publicado en ningún sitio oficial. Se puede pedir con la Ley 9070 de Acceso a la Información Pública.",
-    ...(!p.remuneracion.length && request
-      ? { link: { href: "/no-publicado", label: "Ver el pedido de este dato", search: { dato: request } } }
-      : {}),
-  });
+  if (p.remuneracion.length) {
+    const r = p.remuneracion[0]!;
+    questions.push({
+      question: `¿Cuánto gana ${p.nombre}?`,
+      answer: `${p.nombre} cobra ${pesosText(r.monto)} brutos por mes (${r.concepto.toLowerCase()}), según la liquidación de ${r.periodo}.`,
+    });
+  }
   if (p.ddjj) {
     const items = [
       p.ddjj.inmuebles ? `${nf.format(p.ddjj.inmuebles)} ${p.ddjj.inmuebles === 1 ? "inmueble" : "inmuebles"}` : null,
@@ -77,7 +74,7 @@ export function officialQuestions(p: Official): FaqItem[] {
     ].filter(Boolean);
     questions.push({
       question: `¿Qué patrimonio declaró ${p.nombre}?`,
-      answer: `Inmuebles y vehículos por ${pesosText(p.ddjj.totalBienes)} a valor fiscal${items.length ? ` (${items.join(" y ")})` : ""}, en su declaración jurada de ${p.ddjj.periodo}. El valor fiscal es más bajo que el de mercado, y las cuentas y el dinero se declaran sin monto público.`,
+      answer: `En su declaración jurada de ${p.ddjj.periodo}, ${p.nombre} declaró inmuebles y vehículos por ${pesosText(p.ddjj.totalBienes)}${items.length ? ` (${items.join(" y ")})` : ""} a valor fiscal, que es más bajo que el de mercado; las cuentas y el dinero se declaran sin monto público.`,
     });
   }
   return questions;
