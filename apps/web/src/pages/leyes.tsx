@@ -227,6 +227,20 @@ export function LeyPage() {
         </a>
       )}
 
+      {/* Enlace interno a la ficha del Boletín (docs/planes/recuperar-busquedas.md, etapa 5). */}
+      <p className="text-body-regular text-text-secondary text-pretty">
+        Se publicó en el{" "}
+        <Link
+          to="/datos/$fuente"
+          params={{ fuente: "boletin-oficial" }}
+          className="text-text-link hover:underline"
+          data-track="law.bulletin.open"
+        >
+          Boletín Oficial de Mendoza
+        </Link>
+        {ley.boletin ? ` N.º ${ley.boletin}` : ""}, donde salen todas las leyes, decretos y resoluciones de la provincia.
+      </p>
+
       {ley.bloques.length > 0 && <TextoCompleto ley={ley} />}
 
       <FuentesOficiales ids={["boletin-oficial"]} />

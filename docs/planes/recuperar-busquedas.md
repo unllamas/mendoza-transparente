@@ -194,6 +194,16 @@ Primera pasada (29/11), con las preguntas frecuentes:
 
 Las siguientes, cada lunes, con la tabla de abajo.
 
+Tanda del 6/12 (#197), con el exporte de Search Console del 11/10 al 3/12:
+
+| Origen | Texto del link (la consulta) | Destino | Posición del destino |
+|---|---|---|---:|
+| cada ley (`/leyes/<n>`) | «Boletín Oficial de Mendoza» | `/datos/boletin-oficial` | 10,9 |
+| cada organismo de `/gobierno` con compras | «Todos los proveedores del Estado de Mendoza» | `/proveedores` | 10,6 |
+| cada proveedor (#217) | el nombre de cada organismo que le compra | `/organismos/<slug>` (Hospital Diego Paroissien: 11,2) | 11,2 |
+
+Los dos primeros van en el cuerpo de la ficha, en el HTML prerenderizado y en React, con su evento (`law.bulletin.open`, `agency.suppliers.open`).
+
 Con el exporte de Search Console, una tabla **origen → texto del link → destino → posición del destino**, revisada antes de editar. Se suman 3 a 5 links por semana hacia páginas en las posiciones 4 a 15, con la consulta real como texto del link. Ejemplos: municipio ↔ sus legisladores, legislador ↔ partido ↔ sección electoral, organismo ↔ sus proveedores.
 
 ### Etapa 6. Medir y repetir (cada lunes, junto con la corrida manual; proceso en `docs/procesos/web.md#buscadores-cada-lunes`)

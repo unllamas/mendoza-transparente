@@ -114,6 +114,16 @@ export const EVENT_CATALOG: EventDoc[] = [
     tags: ["participación"],
   },
   {
+    event: "law.bulletin.open",
+    description: "Tocó «Boletín Oficial de Mendoza» en la ficha de una ley. Propiedad path: la ley.",
+    tags: ["navegación"],
+  },
+  {
+    event: "agency.suppliers.open",
+    description: "Tocó «Todos los proveedores del Estado de Mendoza» en la ficha de un organismo de /gobierno.",
+    tags: ["navegación"],
+  },
+  {
     event: "footer.friend_site.open",
     description: "Tocó un sitio amigo en el pie. Propiedades site (el dominio) y href (con los UTM).",
     tags: ["navegación"],
