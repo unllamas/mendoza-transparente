@@ -665,8 +665,10 @@ export interface MunicipalStaff {
 export interface OrganismoResumen {
   slug: string;
   nombre: string;
-  /** Buyer name as it comes from COMPR.AR, with its budget code ("1-08-75 - …"). */
+  /** Nombre del comprador como viene de COMPR.AR, con su código de presupuesto («1-08-75 - …»): la variante con más procesos. */
   buyer: string;
+  /** Todas las formas en que COMPR.AR escribe a este comprador (la ficha suma sus procesos). */
+  buyers: string[];
   procesos: number;
   total: number;
   pctDirecta: number;

@@ -74,11 +74,17 @@ function FuenteItem({ source: s, tables }: { source: SourceMeta; tables: number 
       <div className="flex shrink-0 flex-wrap items-center gap-2 md:flex-col md:items-end">
         <StatusBadge {...(SOURCE_STATUS[s.estado] ?? { status: "neutral", label: s.estado })} />
         <div className="flex gap-2">
-          {tables > 0 && (
-            <Link to="/datos/$fuente" params={{ fuente: s.id }} className={buttonClassName({ variant: "secondary" })}>
-              <RiTable2 className="size-5" aria-hidden /> Ver datos
-            </Link>
-          )}
+          {/* /datos/poblacion redirige a /poblacion (301): se enlaza directo a la sección. */}
+          {tables > 0 &&
+            (s.id === "poblacion" ? (
+              <Link to="/poblacion" className={buttonClassName({ variant: "secondary" })}>
+                <RiTable2 className="size-5" aria-hidden /> Ver datos
+              </Link>
+            ) : (
+              <Link to="/datos/$fuente" params={{ fuente: s.id }} className={buttonClassName({ variant: "secondary" })}>
+                <RiTable2 className="size-5" aria-hidden /> Ver datos
+              </Link>
+            ))}
           {s.url && (
             <a href={s.url} className={buttonClassName({ variant: "secondary" })}>
               Fuente oficial <RiExternalLinkLine className="size-4" aria-hidden />

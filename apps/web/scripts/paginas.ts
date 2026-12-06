@@ -72,6 +72,8 @@ export interface Pagina {
    * hasta que tenga contenido propio. Criterios en docs/planes/recuperar-busquedas.md, etapa 1.
    */
   indexar?: boolean;
+  /** Ruta canónica cuando no es la propia (una página que redirige a otra con la misma intención). */
+  canonical?: string;
 }
 
 /** Procesos de compra mínimos para que la ficha de un proveedor se ofrezca a los buscadores (plan recuperar-busquedas, etapa 1). */
@@ -807,7 +809,13 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
       h1: "Fuentes de datos públicos de Mendoza",
       resumen: "Todas las fuentes oficiales que usa Mendoza Transparente, con su organismo, frecuencia y descarga en CSV.",
       secciones: [
-        { titulo: "Fuentes", items: index.sources.map((s) => ({ texto: `${s.nombre} (${s.organismo})`, href: `/datos/${s.id}` })) },
+        {
+          titulo: "Fuentes",
+          items: index.sources.map((s) => ({
+            texto: `${s.nombre} (${s.organismo})`,
+            href: s.id === "poblacion" ? "/poblacion" : `/datos/${s.id}`,
+          })),
+        },
       ],
     }),
     lastmod: siteUpdated,
@@ -2308,6 +2316,8 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
       prioridad: 0.4,
       // /poblacion responde «población de Mendoza»; la ficha de la fuente competía con ella por la misma búsqueda.
       indexar: s.id !== "poblacion",
+      // Redirige a /poblacion con un 301 (public/_redirects); mientras exista el HTML, la canónica es esa.
+      ...(s.id === "poblacion" ? { canonical: "/poblacion" } : {}),
     });
   }
 

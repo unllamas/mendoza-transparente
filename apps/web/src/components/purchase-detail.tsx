@@ -203,9 +203,9 @@ export function Proveedor({
   initial?: ProveedorDetalle | null;
 }) {
   const { data: p, error } = useCarga<ProveedorDetalle>(`temas/compras/proveedores/${cuit}.json`, undefined, initial);
-  // Agencies with their own page (the ones with enough processes), by their name in the purchase data.
+  // Organismos con ficha propia (los que tienen suficientes procesos), por cada nombre con el que aparecen en las compras.
   const { data: agencies } = useCarga<OrganismoResumen[]>("temas/organismos.json");
-  const agencySlug = new Map((agencies ?? []).map((a) => [a.buyer, a.slug]));
+  const agencySlug = new Map((agencies ?? []).flatMap((a) => (a.buyers ?? [a.buyer]).map((b) => [b, a.slug] as const)));
   if (error) return <p className="text-body-regular text-text-secondary">No hay más datos de este proveedor.</p>;
   if (!p) return <p className="text-body-regular text-text-tertiary">Cargando proveedor…</p>;
 
