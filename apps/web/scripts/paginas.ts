@@ -18,7 +18,7 @@ import { GLOSSARY } from "../src/glossary.ts";
 import { municipalitySummary } from "../src/municipality-summary.ts";
 import { NO_PUBLICADO_CATEGORIES } from "../src/no-publicado-categories.ts";
 import { officialQuestions, officialSeoTitle } from "../src/official-questions.ts";
-import { datosMeta, ogImageUrl, PAGES, SITE_NAME, SITE_URL, TITLE_SUFFIX } from "../src/seo.ts";
+import { datosMeta, ogImageUrl, PAGES, SITE_NAME, SITE_URL, TITLE_SUFFIX, tituloSinElipsis } from "../src/seo.ts";
 import { ROLES } from "../src/slug.ts";
 import { agencySummary, officialPlace, officialSummary, pesosText, supplierSummary } from "../src/summaries.ts";
 import { suppliersSummary } from "../src/suppliers-summary.ts";
@@ -114,8 +114,26 @@ export function recortar(texto: string, max: number): string {
   const corte = t.slice(0, max - 1);
   return `${corte.slice(0, corte.lastIndexOf(" ") > 0 ? corte.lastIndexOf(" ") : corte.length).replace(/[\s,.;:]+$/, "")}…`;
 }
-/** Con la marca si entra en 60 caracteres; si no, prima el contenido (es lo que se busca). */
-const titulo = (t: string) => (t.length + TITLE_SUFFIX.length <= 60 ? t + TITLE_SUFFIX : recortar(t, 60));
+/**
+ * El `<title>`, de hasta 60 caracteres. Las opciones van de la mejor a la más corta: cada una lleva la marca si
+ * entra y, si no, va sola (prima el contenido, que es lo que se busca). Si ninguna entra, la última se corta por
+ * palabra, nunca con «…».
+ */
+const titulo = (...opciones: string[]) => {
+  for (const t of opciones) {
+    if (t.length + TITLE_SUFFIX.length <= 60) return t + TITLE_SUFFIX;
+    if (t.length <= 60) return t;
+  }
+  return tituloSinElipsis(opciones.at(-1)!, 60);
+};
+/** Nombre de un proveedor sin la puntuación rota de COMPR.AR: «DISTRIFAR S.A. .» → «DISTRIFAR S.A.», «COOP .FARMACEUTICA» → «COOP FARMACEUTICA». */
+export const supplierName = (nombre: string) =>
+  nombre
+    .replace(/\s+\.(?=\s|$)/g, "")
+    .replace(/\s\.(?=\S)/g, " ")
+    .replace(/\.{2,}/g, ".")
+    .replace(/\s+/g, " ")
+    .trim();
 const descripcion = (t: string) => recortar(t, 160);
 
 // ------------------------------------------------------------------ piezas de HTML y JSON-LD
@@ -1055,7 +1073,8 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
       path,
       title: titulo(
         officialSeoTitle(p) ??
-          `${p.nombre}: ${p.grupo === "intendentes" ? `intendente de ${p.organismo}` : recortar(p.cargo.replace(/\s*\(.*\)$/, ""), 30)}`,
+          `${p.nombre}: ${p.grupo === "intendentes" ? `intendente de ${p.organismo}` : p.cargo.includes("/") ? p.organismo : p.cargo.replace(/\s*\(.*\)$/, "")}`,
+        p.nombre,
       ),
       description: descripcion(resumen),
       og: {
@@ -2019,7 +2038,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
     ];
     paginas.push({
       path,
-      title: titulo(`${p.nombre}: contratos con Mendoza`),
+      title: titulo(`${supplierName(p.nombre)}: contratos con Mendoza`, supplierName(p.nombre)),
       description: descripcion(`${resumen} Quién le compra y cada adjudicación, con su fuente oficial.`),
       og: {
         slug: `proveedor-${p.cuit}`,
@@ -2043,7 +2062,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
       ],
       html: cuerpo({
         migas,
-        h1: `${p.nombre}: contratos con el Estado de Mendoza`,
+        h1: `${supplierName(p.nombre)}: contratos con el Estado de Mendoza`,
         resumen,
         datos: [
           ["CUIT", p.cuit],
@@ -2186,7 +2205,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
     );
     paginas.push({
       path,
-      title: titulo(`${numero} de Mendoza: ${l.titulo}`),
+      title: titulo(`${numero} de Mendoza: ${l.titulo}`, `${numero}: ${l.titulo}`),
       description: descripcion(resumen),
       og: {
         slug: `ley-${l.numero}`,

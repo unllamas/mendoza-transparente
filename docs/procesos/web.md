@@ -129,7 +129,7 @@ Objetivo: que la gente encuentre el sitio cuando busca "intendente de Maipú", "
 
 **Registro de páginas: `scripts/paginas.ts`.** Una sola lista con todas las páginas del sitio (temas, funcionarios, municipios, proveedores, organismos, leyes y datos). Cada una trae:
 
-- `title` (hasta 60 caracteres; lleva la marca solo si entra) y `description` (hasta 160), armados con el dato real de la página.
+- `title` (hasta 60 caracteres; lleva la marca solo si entra y **nunca termina en «…»**: `titulo()` recibe opciones de la mejor a la más corta y, si ninguna entra, corta la última por palabra con `tituloSinElipsis()`, sin dejar una preposición colgando; los cargos con barra, como «Diputado/a», se dicen por la cámara) y `description` (hasta 160), armados con el dato real de la página.
 - `og`: la imagen para compartir con su cifra principal.
 - `ld`: datos estructurados schema.org. `Person` para funcionarios, `Organization` para proveedores (con CUIT), `GovernmentOrganization` para organismos y municipalidades, `AdministrativeArea` para departamentos, `Legislation` para leyes y `Dataset` para fuentes. Además, `BreadcrumbList` en todas y `FAQPage` con las preguntas que la gente hace ("¿Quién es el intendente de…?", "¿Cuánto gana…?").
 - `html`: el contenido principal escrito (h1, resumen en una oración con los datos clave, tabla de datos, links a páginas relacionadas y fuente).

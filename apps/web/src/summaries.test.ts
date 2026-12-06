@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { agencySummary, officialSummary, supplierSummary } from "./summaries.ts";
+import { agencySummary, officialPlace, officialSummary, supplierSummary } from "./summaries.ts";
 
 const official = {
   nombre: "Ana Pérez",
@@ -93,6 +93,21 @@ describe("agencySummary", () => {
       agencySummary({ name: "Hospital", total: 37.5e9, processes: 5705, pctDirect: 84.2, pctOneOffer: 20.6, mainSupplier: null }),
     ).toBe(
       "Hospital adjudicó $ 37,5 mil millones en 5.705 procesos de compra. El 84 % fueron contrataciones directas y el 21 % recibió una sola oferta.",
+    );
+  });
+});
+
+describe("officialPlace", () => {
+  test("los cargos con barra se dicen por la cámara, para el H1 sin «diputado/a»", () => {
+    expect(officialPlace(official)).toBe("integrante de la Cámara de Diputados de Mendoza");
+    expect(officialPlace({ ...official, organismo: "Senado de la Nación", cargo: "Senador/a nacional" })).toBe(
+      "integrante del Senado de la Nación",
+    );
+  });
+
+  test("los demás cargos quedan como los escribe la fuente, en minúscula", () => {
+    expect(officialPlace({ ...official, grupo: "ejecutivo", organismo: "Ministerio de Producción", cargo: "Ministro de Producción" })).toBe(
+      "ministro de Producción",
     );
   });
 });
