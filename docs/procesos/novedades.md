@@ -15,6 +15,8 @@
 
 ## Cada semana
 
+**Quién:** la arma y la publica quien hace la [corrida manual de los lunes](actualizacion-de-datos.md) (hoy, Jona), en la misma sesión. Si la publicación de la semana sale después del borrador, la entrada se escribe a mano con lo que entró en ese release.
+
 1. **Armar el borrador** el viernes o el fin de semana, desde la raíz:
    ```bash
    bun run novedades                       # la semana en curso

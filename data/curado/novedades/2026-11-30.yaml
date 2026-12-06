@@ -1,0 +1,18 @@
+# Novedades de la semana del lunes 30 de noviembre de 2026. Proceso: docs/procesos/novedades.md
+# Escrita a mano: la publicación de la semana salió el 6/12, después del borrador automático.
+titulo: Cada ficha dice de dónde sale
+bajada: Las fuentes al pie de cada página, municipios comparados entre sí y más contexto en funcionarios y proveedores.
+cambios: https://github.com/unllamas/mendoza-transparente/compare/2026-11-29...2026-12-06
+novedades:
+  - titulo: Mirá de dónde sale cada dato
+    texto: Cada ficha termina con las fuentes oficiales que usa, la copia que guardamos y un link para avisarnos si ves un error. En «Acerca de» contamos quiénes somos y cómo trabajamos.
+    link: { texto: Ver cómo trabajamos, ruta: /acerca-de }
+  - titulo: Compará tu municipio con los demás
+    texto: Cada municipio dice en qué puesto queda por coparticipación y por gasto por habitante, y cada año de su presupuesto cuánto cambió contra el anterior, en pesos de hoy.
+    link: { texto: Ver los 18 municipios, ruta: /municipios }
+  - titulo: Qué tiene a cargo cada funcionario
+    texto: La ficha de cada intendente suma el presupuesto de su municipio, y la de quien dirige un organismo, cuánta gente trabaja ahí y cuánto cuesta.
+    link: { texto: Ver los intendentes, ruta: /funcionarios/intendentes }
+  - titulo: Quién le compra a cada proveedor
+    texto: Cada proveedor muestra qué organismos le compran y cada organismo, sus principales proveedores, con lo que dice COMPR.AR.
+    link: { texto: Ver los proveedores del Estado, ruta: /proveedores }
