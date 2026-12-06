@@ -101,6 +101,8 @@ export function buildMunicipalBudgets(
         paid: sum(rows, "pagado"),
         accruedReal: toReal(accrued, year),
         perCapitaReal: people ? toReal(accrued, year) / people : null,
+        perCapitaRank: null,
+        change: null,
         byObject: totalsBy(rows, (r) => r.objeto!, ["devengado", "credito_vigente", "credito_votado"])
           .filter((o) => o.devengado > 0 || o.credito_vigente > 0)
           .map((o) => ({ name: o.name, accrued: o.devengado, current: o.credito_vigente, voted: o.credito_votado })),
@@ -143,7 +145,32 @@ export function buildMunicipalBudgets(
         },
       });
     }
+    // Variación real contra el año anterior, solo si los dos llegan al mismo trimestre (si no, no se comparan).
+    for (const [i, y] of years.entries()) {
+      const prev = years[i + 1];
+      if (!prev || prev.year !== y.year - 1 || prev.quarter !== y.quarter || !prev.accruedReal) continue;
+      const top = y.byObject[0];
+      const prevTop = top && prev.byObject.find((o) => o.name === top.name);
+      y.change = {
+        previousYear: prev.year,
+        total: (y.accruedReal / prev.accruedReal - 1) * 100,
+        top:
+          top && prevTop?.accrued
+            ? { name: top.name, pct: (toReal(top.accrued, y.year) / toReal(prevTop.accrued, prev.year) - 1) * 100 }
+            : null,
+      };
+    }
     out.push({ slug: slug(name), name, reference: real?.referencia ?? null, years });
+  }
+  // Puesto en gasto por habitante entre los municipios con el mismo año y el mismo trimestre publicados: se calcula
+  // una vez acá y lo leen la ficha del municipio y la página de cada año, en el HTML prerenderizado y en React.
+  const peers = new Map<string, MunicipalBudgetYear[]>();
+  for (const b of out)
+    for (const y of b.years) if (y.perCapitaReal) peers.set(`${y.year}-${y.quarter}`, [...(peers.get(`${y.year}-${y.quarter}`) ?? []), y]);
+  for (const group of peers.values()) {
+    if (group.length < 3) continue;
+    group.sort((a, b) => b.perCapitaReal! - a.perCapitaReal!);
+    for (const [i, y] of group.entries()) y.perCapitaRank = { position: i + 1, total: group.length };
   }
   return out;
 }
@@ -158,6 +185,7 @@ export function budgetSummary(b: MunicipalBudget): MunicipalBudgetSummary {
     accrued: y.accrued,
     current: y.current,
     perCapitaReal: y.perCapitaReal,
+    perCapitaRank: y.perCapitaRank,
     reference: b.reference,
     years: b.years.map((x) => x.year),
   };

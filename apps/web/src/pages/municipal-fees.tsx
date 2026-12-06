@@ -13,6 +13,7 @@ import { ShareButton } from "@/components/share-button.tsx";
 import { TrackedSheet } from "@/components/tracked-sheet.tsx";
 import { inPesos, periodLabel, periodSentence, pesos } from "@/features/procedures/utils/format.ts";
 import { formatDate, formatNumber, normalizeText } from "@/lib.ts";
+import { feesComparison } from "@/municipality-summary.ts";
 import type { FeeRow } from "@/types.ts";
 import { useUrlText } from "@/url-state.ts";
 
@@ -63,7 +64,7 @@ export function MunicipalFeesPage() {
       >
         <PageHeader action={<ShareButton />} title={`Tasa de comercio de ${fees.name}, ${fees.year}`}>
           Cuánto cobra la Municipalidad de {fees.name} por el derecho de comercio, rubro por rubro, según su ordenanza tarifaria{" "}
-          {fees.ordinance.number}.
+          {fees.ordinance.number}. {feesComparison(fees)}
         </PageHeader>
       </WithBreadcrumbs>
 

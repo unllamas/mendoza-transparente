@@ -32,7 +32,7 @@ import type { ResumenLey } from "./temas/leyes.ts";
 import { budgetSummary, buildMunicipalBudgets } from "./temas/municipal-budget.ts";
 import { assignParties, buildParties, buildPartyRegistry, type OfficialColor, type PartyEntry, partyMentions } from "./temas/parties.ts";
 import { buildPoblacion } from "./temas/poblacion.ts";
-import { buildProcedures } from "./temas/procedures.ts";
+import { buildProcedures, compareFees } from "./temas/procedures.ts";
 import { buildRecaudacion } from "./temas/recaudacion.ts";
 import { buildSenales } from "./temas/senales.ts";
 import type { TransparencySurvey } from "./temas/transparency.ts";
@@ -436,6 +436,7 @@ if (copaTema && poblacionTema && funcionariosTema) {
     writeFileSync(join(OUT, "temas", "municipios", p.slug, `tramite-${procedures.guide.id}.json`), JSON.stringify(p));
     commerce.set(p.slug, { procedure: true, feesYear: null });
   }
+  compareFees(procedures.fees);
   for (const f of procedures.fees) {
     writeFileSync(join(OUT, "temas", "municipios", f.slug, "tasas.json"), JSON.stringify(f));
     commerce.set(f.slug, { procedure: commerce.get(f.slug)?.procedure ?? false, feesYear: f.year });
