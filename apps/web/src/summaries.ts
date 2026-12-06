@@ -26,7 +26,10 @@ const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 
 /** Qué cargo tiene, en minúscula para ir en medio de una oración: «intendente de Maipú», «diputado/a provincial». */
 export function officialPlace(p: Pick<Funcionario, "grupo" | "organismo" | "cargo">): string {
-  return p.grupo === "intendentes" ? `intendente de ${p.organismo}` : lowerFirst(p.cargo.replace(/\s*\(.*\)$/, ""));
+  if (p.grupo === "intendentes") return `intendente de ${p.organismo}`;
+  // «Diputado/a provincial» se dice por la cámara, como en officialRole: sin el género con barra.
+  if (p.cargo.includes("/")) return `integrante ${p.organismo.startsWith("Senado") ? "del" : "de la"} ${p.organismo}`;
+  return lowerFirst(p.cargo.replace(/\s*\(.*\)$/, ""));
 }
 
 /**

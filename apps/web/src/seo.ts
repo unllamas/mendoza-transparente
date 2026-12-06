@@ -108,7 +108,7 @@ export const PAGES: Record<string, PageMeta> = {
     activa: true,
   },
   "/no-publicado": {
-    title: `Lo que el Estado de Mendoza no publica${TITLE_SUFFIX}`,
+    title: "Lo que el Estado de Mendoza no publica",
     description:
       "Transparencia en Mendoza: los datos públicos que el Gobierno no publica, quién debería hacerlo y cómo pedirlos vos con la Ley 9070 de acceso a la información.",
     ogSlug: "no-publicado",
@@ -126,7 +126,7 @@ export const PAGES: Record<string, PageMeta> = {
     activa: true,
   },
   "/cartel": {
-    title: `Hacé un cartel con datos de tu municipio${TITLE_SUFFIX}`,
+    title: "Hacé un cartel con datos de tu municipio",
     description:
       "Qué publica tu municipio, cuánta plata recibe, en qué gasta y cuántos empleados tiene: armá un cartel para imprimir o compartir en redes.",
     ogSlug: "cartel",
@@ -162,7 +162,7 @@ export const PAGES: Record<string, PageMeta> = {
     activa: true,
   },
   "/municipios": {
-    title: `Municipios de Mendoza: datos de los 18${TITLE_SUFFIX}`,
+    title: "Municipios de Mendoza: datos de los 18",
     description:
       "Los 18 municipios de Mendoza: quién es el intendente, cuántos habitantes tiene cada departamento, cuánta coparticipación recibe y quiénes son sus legisladores.",
     ogSlug: "municipios",
@@ -171,7 +171,7 @@ export const PAGES: Record<string, PageMeta> = {
     activa: true,
   },
   "/como-leer": {
-    title: `Cómo usar Mendoza Transparente: guía y glosario${TITLE_SUFFIX}`,
+    title: "Cómo usar Mendoza Transparente: guía y glosario",
     description:
       "Para qué sirve Mendoza Transparente, cómo empezar a leer los datos públicos de Mendoza y qué significan coparticipación, valor fiscal o contratación directa.",
     ogSlug: "como-leer",
@@ -189,7 +189,7 @@ export const PAGES: Record<string, PageMeta> = {
     activa: true,
   },
   "/participar": {
-    title: `Participá: registrá tu pedido de información${TITLE_SUFFIX}`,
+    title: "Participá: registrá tu pedido de información",
     description:
       "Registrá el número de trámite de tu pedido de acceso a la información en Mendoza, contanos qué te respondieron, reportá un error o sugerí un dato.",
     ogSlug: "participar",
@@ -198,7 +198,7 @@ export const PAGES: Record<string, PageMeta> = {
     activa: true,
   },
   "/gobierno": {
-    title: `Cómo está organizado el Gobierno de Mendoza${TITLE_SUFFIX}`,
+    title: "Cómo está organizado el Gobierno de Mendoza",
     description:
       "Gobierno de Mendoza por dentro: cada ministerio y organismo, quién lo conduce, cuántos cargos tiene, cuánto cuesta su personal, qué hace y qué compra.",
     ogSlug: "gobierno",
@@ -260,17 +260,37 @@ function recortar(texto: string, max: number): string {
   return `${corte.slice(0, corte.lastIndexOf(" ") > 0 ? corte.lastIndexOf(" ") : corte.length).replace(/[\s,.;:]+$/, "")}…`;
 }
 
-/** Metadatos de /datos/<fuente> a partir de la fuente de index.json. */
+/** Palabras que no pueden cerrar un título cortado («…terreno en», «…obras de»). */
+const COLGANTES = /\s+(?:a|al|como|con|de|del|desde|e|el|en|entre|hasta|la|las|lo|los|más|o|para|por|que|se|sin|sobre|su|sus|un|una|y)$/i;
+/**
+ * Corta a `max` caracteres en el último separador («,», «:», «;» o espacio), sin «…» y sin dejar colgando una
+ * preposición o un artículo. Un título con «…» se lee como generado en serie; uno que cierra en una palabra con
+ * sentido, no.
+ */
+export function tituloSinElipsis(texto: string, max: number): string {
+  let t = texto.replace(/\s+/g, " ").trim();
+  if (t.length > max) {
+    const corte = t.slice(0, max + 1);
+    const i = Math.max(corte.lastIndexOf(" "), corte.lastIndexOf(","), corte.lastIndexOf(":"), corte.lastIndexOf(";"));
+    t = i > 0 ? corte.slice(0, i) : t.slice(0, max);
+  }
+  for (let previo = ""; previo !== t; ) {
+    previo = t;
+    t = t.replace(/[\s,.;:(–-]+$/, "").replace(COLGANTES, "");
+  }
+  return t;
+}
 /**
  * Título de la ficha de una fuente. Antes se cortaba el nombre para que entrara la marca («Boletín Oficial de Mendoza
  * (índice…»): ahora, si no entra, se saca la aclaración entre paréntesis, y la marca va solo si sobra lugar.
  */
 function dataTitle(name: string): string {
   const short = name.length > 60 ? name.replace(/\s*\(.*$/, "") : name;
-  const base = short.length <= 60 ? short : recortar(short, 60);
+  const base = tituloSinElipsis(short, 60);
   return base.length + TITLE_SUFFIX.length <= 60 ? base + TITLE_SUFFIX : base;
 }
 
+/** Metadatos de /datos/<fuente> a partir de la fuente de index.json. */
 export function datosMeta(fuente: Pick<SourceMeta, "id" | "nombre" | "descripcion" | "organismo">): PageMeta {
   return {
     title: dataTitle(fuente.nombre),
