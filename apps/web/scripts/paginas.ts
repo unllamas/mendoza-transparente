@@ -1498,10 +1498,14 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
           },
           {
             titulo: "Principales proveedores",
-            items: (a.purchases?.topSuppliers ?? []).map((p) => ({
-              texto: `${p.name}: ${pesos(p.amount)}`,
-              ...(p.slug ? { href: `/proveedores/${p.slug}` } : {}),
-            })),
+            items: [
+              ...(a.purchases?.topSuppliers ?? []).map((p) => ({
+                texto: `${p.name}: ${pesos(p.amount)}`,
+                ...(p.slug ? { href: `/proveedores/${p.slug}` } : {}),
+              })),
+              // Enlace interno (docs/planes/recuperar-busquedas.md, etapa 5).
+              ...(a.purchases?.topSuppliers.length ? [{ texto: "Todos los proveedores del Estado de Mendoza", href: "/proveedores" }] : []),
+            ],
           },
           { titulo: "Organismos que dependen de este", items: a.children.map((c) => ({ texto: c.name, href: `/gobierno/${c.slug}` })) },
         ],
@@ -2303,6 +2307,11 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         secciones: [
           ...(d?.resumen?.puntos.length ? [{ titulo: "En pocas palabras", items: d.resumen.puntos.map((texto) => ({ texto })) }] : []),
           { titulo: "Texto de la ley", items: articulos },
+          // Enlaces internos (docs/planes/recuperar-busquedas.md, etapa 5): con la búsqueda real como texto.
+          {
+            titulo: "Dónde se publicó",
+            items: [{ texto: "Todas las normas del Boletín Oficial de Mendoza", href: "/datos/boletin-oficial" }],
+          },
         ],
         fuente: { nombre: "Boletín Oficial de la Provincia de Mendoza", url: l.urlPdf ?? fuente("boletin-oficial")?.url },
       }),

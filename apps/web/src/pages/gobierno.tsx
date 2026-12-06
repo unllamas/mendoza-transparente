@@ -531,6 +531,12 @@ function Purchases({ agency: a }: { agency: AgencyDetail }) {
           })}
         </ul>
       )}
+      {/* Enlace interno al listado (docs/planes/recuperar-busquedas.md, etapa 5). */}
+      {p.topSuppliers.length > 0 && (
+        <Link to="/proveedores" className="w-fit text-body-regular text-text-link hover:underline" data-track="agency.suppliers.open">
+          Todos los proveedores del Estado de Mendoza ›
+        </Link>
+      )}
       {p.buyers.length > 0 && (
         <div className="flex flex-col gap-2">
           <span className="text-body-regular text-text-tertiary">Áreas que compran:</span>
