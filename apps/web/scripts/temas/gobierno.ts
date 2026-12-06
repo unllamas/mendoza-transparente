@@ -270,7 +270,7 @@ export function buildGobierno(
           .sort((a, b) => b[1].amount - a[1].amount)
           .slice(0, 8)
           .map(([cuit, v]) => ({ name: v.name, amount: v.amount, slug: supplierSlug.get(cuit) ?? null })),
-        buyers: buyers.filter((b) => matches(b.buyer)).map((b) => ({ slug: b.slug, name: b.nombre, processes: b.procesos })),
+        buyers: buyers.filter((b) => b.buyers.some(matches)).map((b) => ({ slug: b.slug, name: b.nombre, processes: b.procesos })),
       };
     }
 

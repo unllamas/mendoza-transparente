@@ -50,7 +50,7 @@ function webPage(p: Pagina): Record<string, unknown> {
 
 function headTags(p: Pagina): string {
   const { path, title, description } = p;
-  const url = canonicalUrl(path);
+  const url = canonicalUrl(p.canonical ?? path);
   // Las redes guardan la imagen por URL: un hash de su contenido hace que la vuelvan a pedir cuando cambia.
   const image = `${ogImageUrl(p.og.slug)}?v=${new Bun.CryptoHasher("sha1")
     .update(JSON.stringify({ ...p.og, design: OG_DESIGN }))

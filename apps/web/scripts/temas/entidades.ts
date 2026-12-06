@@ -27,11 +27,17 @@ import { buildMunicipalTransparency, bulletinByMunicipality, declarationsByMunic
 
 type CsvRow = Record<string, string>;
 
+/**
+ * Nombre legible del comprador: sin el código de presupuesto y con las abreviaturas de COMPR.AR expandidas
+ * («Pcial.», «Direcc», «Gral»), así las distintas formas de escribir el mismo organismo dan el mismo slug.
+ */
 const limpiarOrganismo = (s: string) =>
   s
     .replace(/^[\d-]+\s*-\s*/, "")
     .replace(/\bD(?:cci[oó]n|cc|ir)\.\s*/gi, "Dirección ")
-    .replace(/\bGral\.\s*/gi, "General ")
+    .replace(/\bDirecc\b\.?\s*/gi, "Dirección ")
+    .replace(/\bPcial\b\.?\s*/gi, "Provincial ")
+    .replace(/\bGral\b\.?\s*/gi, "General ")
     .replace(/\s+/g, " ")
     .trim();
 
@@ -216,20 +222,29 @@ export function buildOrganismosYProveedores(
   const slugDeCuit = new Map(proveedores.filter((p) => p.indexable).map((p) => [p.cuit, p.slug]));
 
   // Organismos compradores
+  // Se agrupa por el slug del nombre ya limpio, antes de sumar: las variantes de un mismo organismo
+  // («Dirección Pcial.de Vialidad», «Dirección Provincial de Vialidad») quedan en una sola ficha.
   const porComprador = new Map<string, CsvRow[]>();
   for (const p of procesos) if (p.comprador) porComprador.set(p.comprador, [...(porComprador.get(p.comprador) ?? []), p]);
+  const porSlug = new Map<string, { compradores: [string, CsvRow[]][] }>();
+  for (const [comprador, procs] of porComprador) {
+    const s = slug(limpiarOrganismo(comprador));
+    const g = porSlug.get(s) ?? { compradores: [] };
+    g.compradores.push([comprador, procs]);
+    porSlug.set(s, g);
+  }
   const adjPorOcid = new Map<string, CsvRow[]>();
   for (const a of adjudicaciones) adjPorOcid.set(a.ocid!, [...(adjPorOcid.get(a.ocid!) ?? []), a]);
 
   mkdirSync(join(outDir, "organismos"), { recursive: true });
   const organismos: OrganismoResumen[] = [];
-  const slugsUsados = new Set<string>();
-  for (const [comprador, procs] of porComprador) {
+  for (const [s, { compradores }] of porSlug) {
+    // El nombre y el código de presupuesto salen de la variante con más procesos.
+    compradores.sort((a, b) => b[1].length - a[1].length);
+    const comprador = compradores[0]![0];
+    const procs = compradores.flatMap(([, ps]) => ps);
     if (procs.length < UMBRAL.organismoProcesos) continue;
     const nombre = limpiarOrganismo(comprador);
-    let s = slug(nombre);
-    while (slugsUsados.has(s)) s = `${s}-2`;
-    slugsUsados.add(s);
     const adjs = procs.flatMap((p) => adjPorOcid.get(p.ocid!) ?? []);
     const total = adjs.reduce((acc, a) => acc + (Number(a.monto) || 0), 0);
     const directas = procs.filter((p) => /directa/i.test(p.metodo_contratacion ?? ""));
@@ -264,6 +279,7 @@ export function buildOrganismosYProveedores(
       slug: s,
       nombre,
       buyer: comprador,
+      buyers: compradores.map(([c]) => c),
       procesos: procs.length,
       total,
       pctDirecta: (directas.length / procs.length) * 100,
