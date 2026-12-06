@@ -257,3 +257,32 @@ function buildFees(
     rows,
   };
 }
+
+/** Cuántas veces por año se paga, según el período que aclara la ordenanza. */
+const PER_YEAR: Record<string, number> = { año: 1, mes: 12, bimestre: 6 };
+
+/**
+ * Compara el rubro más buscado (el primero del catálogo, «Almacén») entre las tarifarias leídas: el monto mínimo
+ * llevado a un año, solo entre las que aclaran el período (si no, no se puede comparar). Se escribe en cada
+ * `tasas.json` y lo leen la página en React y el HTML prerenderizado.
+ */
+export function compareFees(fees: MunicipalFees[]): void {
+  const first = fees.find((f) => f.highlights.length)?.highlights[0]?.name;
+  if (!first) return;
+  const annual = fees.flatMap((f) => {
+    const h = f.highlights.find((x) => x.name === first);
+    const times = PER_YEAR[f.period];
+    return h && times ? [{ f, value: h.min * times }] : [];
+  });
+  if (annual.length < 3) return;
+  annual.sort((a, b) => a.value - b.value);
+  for (const [i, { f, value }] of annual.entries())
+    f.comparison = {
+      name: first,
+      annualMin: value,
+      position: i + 1,
+      total: annual.length,
+      lowest: { name: annual[0]!.f.name, value: annual[0]!.value },
+      highest: { name: annual.at(-1)!.f.name, value: annual.at(-1)!.value },
+    };
+}

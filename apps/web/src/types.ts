@@ -532,6 +532,8 @@ export interface MunicipalBudgetSummary {
   accrued: number;
   current: number;
   perCapitaReal: number | null;
+  /** Puesto en gasto por habitante entre los municipios con el mismo año y trimestre publicados (1 = el que más gasta). */
+  perCapitaRank: { position: number; total: number } | null;
   /** Month the "pesos de hoy" refer to ("ago 2026"). */
   reference: string | null;
   /** Years with a budget page, latest first. */
@@ -565,6 +567,13 @@ export interface MunicipalBudgetYear {
   paid: number;
   accruedReal: number;
   perCapitaReal: number | null;
+  /** Puesto en gasto por habitante entre los municipios con el mismo año y trimestre publicados (1 = el que más gasta). */
+  perCapitaRank: { position: number; total: number } | null;
+  /**
+   * Variación real (descontada la inflación, en %) contra el año anterior hasta el mismo trimestre: del total gastado y
+   * del rubro que más pesa. Null si el año anterior no se publicó o no llega al mismo trimestre.
+   */
+  change: { previousYear: number; total: number; top: { name: string; pct: number } | null } | null;
   /** By object of expenditure, common to every municipality; largest spending first. */
   byObject: { name: string; accrued: number; current: number; voted: number }[];
   /** By area of government, only when the municipality breaks spending down (San Rafael). */
@@ -1107,6 +1116,18 @@ export interface MunicipalFees {
   /** Everyday activities of the catalog, in pesos (min and max among the categories). */
   highlights: { name: string; code: string; min: number; max: number }[];
   rows: FeeRow[];
+  /**
+   * El monto mínimo del rubro más buscado llevado a un año, comparado con las otras tarifarias que aclaran el período
+   * (1 = la más barata). Ausente si la ordenanza no dice el período o hay menos de 3 para comparar.
+   */
+  comparison?: {
+    name: string;
+    annualMin: number;
+    position: number;
+    total: number;
+    lowest: { name: string; value: number };
+    highest: { name: string; value: number };
+  };
 }
 
 /** Una novedad de la semana: qué se sumó al sitio, contado para quien lo usa. */

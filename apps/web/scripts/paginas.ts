@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { chamberSummary } from "../src/chamber-summary.ts";
 import { faqPairs } from "../src/faq.ts";
 import { GLOSSARY } from "../src/glossary.ts";
-import { municipalitySummary } from "../src/municipality-summary.ts";
+import { budgetYearSummary, feesComparison, municipalitySummary } from "../src/municipality-summary.ts";
 import { NO_PUBLICADO_CATEGORIES } from "../src/no-publicado-categories.ts";
 import { officialQuestions, officialSeoTitle } from "../src/official-questions.ts";
 import { datosMeta, ogImageUrl, PAGES, SITE_NAME, SITE_URL, TITLE_SUFFIX, tituloSinElipsis } from "../src/seo.ts";
@@ -1619,11 +1619,8 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
     const budget = await json<MunicipalBudget | null>(`temas/municipios/${m.slug}/presupuesto.json`, null);
     for (const y of budget?.years ?? []) {
       const path = `/municipios/${m.slug}/presupuesto/${y.year}`;
-      const hasta = y.partial ? ` hasta ${y.cutoff.split(" ")[0]}` : "";
-      const top = y.byObject[0];
-      const resumen = `En ${y.year}${hasta}, la Municipalidad de ${m.nombre} gastó ${pesos(y.accrued)} de los ${pesos(y.current)} que tenía autorizados (el presupuesto aprobado era de ${pesos(y.voted)}).${
-        top ? ` Lo que más pesa es ${top.name.toLowerCase()}: ${pesos(top.accrued)}.` : ""
-      }${y.perCapitaReal && budget?.reference ? ` Son ${pesos(y.perCapitaReal)} por habitante en pesos de ${budget.reference}.` : ""}`;
+      // El mismo resumen que muestra la página en React (src/municipality-summary.ts), con la comparación entre municipios.
+      const resumen = budgetYearSummary(budget!.name, budget!.reference, y);
       const migas: Miga[] = [
         ["/", "Inicio"],
         ["/municipios", "Municipios"],
@@ -1915,9 +1912,13 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         const path = `/municipios/${m.slug}/tasas`;
         const migas: Miga[] = [...base, [path, `Tasas ${fees.year}`]];
         const sample = fees.highlights.slice(0, 3);
+        // La comparación con los otros municipios es la misma que muestra la página en React (src/municipality-summary.ts).
+        const comparacion = feesComparison(fees);
         const resumen = `Cuánto cobra ${m.nombre} por el derecho de comercio en ${fees.year}: ${fees.rows.length} rubros de su ordenanza tarifaria ${fees.ordinance.number}.${
-          sample.length ? ` ${sample.map((h) => `${h.name}, de ${pesos(h.min)} a ${pesos(h.max)}`).join("; ")}.` : ""
-        } ${periodoTexto(fees.period)}`;
+          sample.length
+            ? ` En ${m.nombre}: ${sample.map((h) => `${h.name.toLowerCase()}, de ${pesos(h.min)} a ${pesos(h.max)}`).join("; ")}.`
+            : ""
+        } ${periodoTexto(fees.period)}${comparacion ? ` ${comparacion}` : ""}`;
         paginas.push({
           path,
           title: titulo(`Tasa de comercio ${m.nombre} ${fees.year}: monto por rubro`),

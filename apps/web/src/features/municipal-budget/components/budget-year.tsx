@@ -8,6 +8,7 @@ import { formatMoneda } from "@/celdas.ts";
 import { BarList } from "@/charts/bar-list.tsx";
 import { ColumnChart } from "@/charts/column-chart.tsx";
 import { formatNumber } from "@/lib.ts";
+import { budgetYearSummary } from "@/municipality-summary.ts";
 import type { MunicipalBudget, MunicipalBudgetYear } from "@/types.ts";
 
 const money = (v: number) => formatMoneda(v, "ARS");
@@ -51,6 +52,8 @@ export function BudgetYear({ budget, year }: { budget: MunicipalBudget; year: Mu
   return (
     <div className="flex flex-col gap-10">
       <div className="flex flex-col gap-3">
+        {/* El mismo resumen que el HTML prerenderizado: cuánto gastó, en qué y cómo se compara con los otros municipios. */}
+        <p className="text-headline-regular text-pretty text-text-secondary">{budgetYearSummary(budget.name, budget.reference, y)}</p>
         {y.partial && (
           <Alert variant="note">
             {y.missingClose
