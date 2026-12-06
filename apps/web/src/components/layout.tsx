@@ -14,6 +14,7 @@ import {
   RiBuilding2Line,
   RiCloseLine,
   RiCoinsLine,
+  RiExternalLinkLine,
   RiEyeOffLine,
   RiFileTextLine,
   RiGroupLine,
@@ -33,6 +34,7 @@ import {
 } from "@remixicon/react";
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { REPO_URL } from "@/about.ts";
 import { trackPageview } from "@/analytics.ts";
 import { AssistantGate } from "@/features/assistant/assistant-gate.tsx";
 import { formatDate } from "@/lib.ts";
@@ -93,6 +95,13 @@ const GRUPOS: Grupo[] = [
 ];
 
 /** Sitios amigos del pie. Para sumar uno, se agrega acá: los parámetros UTM y el trackeo se ponen solos. */
+/** Links del pie sobre el proyecto: quién lo hace, de dónde salen los datos y cómo leerlos. */
+const PROJECT_LINKS = [
+  ["/acerca-de", "Acerca de"],
+  ["/fuentes", "Fuentes y metodología"],
+  ["/como-leer", "Cómo leer los datos"],
+] as const;
+
 const FRIEND_SITES = [
   { name: "Municipios Argentinos", url: "https://municipiosargentinos.net/" },
   { name: "Datos Hoy", url: "https://www.datoshoy.com/" },
@@ -295,6 +304,35 @@ export function Layout() {
                 </ul>
               </nav>
             </div>
+            <nav aria-label="Sobre el proyecto" className="flex flex-col gap-2 text-body-regular">
+              <span className="text-body-semibold">Sobre el proyecto</span>
+              <ul className="flex flex-col">
+                {PROJECT_LINKS.map(([to, label]) => (
+                  <li key={to}>
+                    <Link
+                      to={to}
+                      className="inline-flex min-h-11 items-center text-text-link hover:underline md:min-h-8"
+                      data-track="footer.project.open"
+                      data-track-page={to}
+                    >
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+                <li>
+                  <a
+                    href={REPO_URL}
+                    target="_blank"
+                    rel="noopener"
+                    className="inline-flex min-h-11 items-center gap-1 text-text-link hover:underline md:min-h-8"
+                    data-track="footer.project.open"
+                    data-track-page="github"
+                  >
+                    Código en GitHub <RiExternalLinkLine className="size-3.5" aria-hidden />
+                  </a>
+                </li>
+              </ul>
+            </nav>
           </div>
         </footer>
       </div>

@@ -12,6 +12,7 @@
 
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { ABOUT_POINTS, METHOD_STEPS, REPO_URL } from "../src/about.ts";
 import { chamberSummary } from "../src/chamber-summary.ts";
 import { faqPairs } from "../src/faq.ts";
 import { GLOSSARY } from "../src/glossary.ts";
@@ -162,7 +163,8 @@ const NAV = [
   ["/participar", "Participá"],
   ["/como-leer", "Cómo leer estos datos"],
   ["/novedades", "Novedades"],
-  ["/fuentes", "Fuentes"],
+  ["/fuentes", "Fuentes y metodología"],
+  ["/acerca-de", "Acerca de"],
 ] as const;
 
 type Miga = [string, string];
@@ -192,10 +194,12 @@ function cuerpo(o: {
   const preguntas = o.preguntas?.length
     ? `<section><h2>Preguntas frecuentes</h2>${o.preguntas.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}</section>`
     : "";
+  // El mismo título que la sección de React (FuentesOficiales), con el link para reportar un error en esta página.
+  const path = o.migas.at(-1)?.[0] ?? "/";
   const fuente = o.fuente
-    ? `<p>Fuente: ${o.fuente.url ? `<a href="${esc(o.fuente.url)}" rel="noopener">${esc(o.fuente.nombre)}</a>` : esc(o.fuente.nombre)}.${
+    ? `<section><h2>Fuentes oficiales de esta página</h2><p>${o.fuente.url ? `<a href="${esc(o.fuente.url)}" rel="noopener">${esc(o.fuente.nombre)}</a>` : esc(o.fuente.nombre)}.${
         o.actualizado ? ` Actualizado el ${fechaLarga(o.actualizado)}.` : ""
-      }</p>`
+      }</p><p><a href="/participar?tipo=error&amp;pagina=${encodeURIComponent(path)}">Reportar un error en esta página</a></p></section>`
     : "";
   const nav = `<nav aria-label="Secciones"><ul>${NAV.map(([h, t]) => `<li><a href="${h}">${t}</a></li>`).join("")}</ul></nav>`;
   return `<div class="prerender">${nav}<main><nav aria-label="Ruta">${migas}</nav><h1>${esc(o.h1)}</h1><p>${esc(o.resumen)}</p>${datos}${secciones}${preguntas}${fuente}</main></div>`;
@@ -305,6 +309,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         url: url("/"),
         logo: `${SITE_URL}/favicon.svg`,
         areaServed: MENDOZA,
+        sameAs: [REPO_URL],
       },
     ],
     html: cuerpo({
@@ -670,6 +675,39 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
     prioridad: 0.6,
   });
 
+  estatica("/acerca-de", {
+    figura: "Independiente y apartidario",
+    bajada: "Quién lo hace, cómo se sostiene y cómo avisar un error.",
+    ld: [
+      breadcrumb([
+        ["/", "Inicio"],
+        ["/acerca-de", "Acerca de"],
+      ]),
+      { "@type": "AboutPage", url: url("/acerca-de"), about: { "@id": `${SITE_URL}/#organization` } },
+    ],
+    html: cuerpo({
+      migas: [
+        ["/", "Inicio"],
+        ["/acerca-de", "Acerca de"],
+      ],
+      h1: "Acerca de Mendoza Transparente",
+      resumen: ABOUT_POINTS.map((p) => p.text).join(" "),
+      secciones: [
+        {
+          titulo: "Más sobre el proyecto",
+          items: [
+            { texto: "De dónde sale cada dato y cómo se procesa", href: "/fuentes" },
+            { texto: "Cómo usar el sitio y glosario", href: "/como-leer" },
+            { texto: "Avisar un error o sugerir un dato", href: "/participar?tipo=error" },
+            { texto: "Código y archivos en GitHub", href: REPO_URL },
+          ],
+        },
+      ],
+    }),
+    lastmod: siteUpdated,
+    prioridad: 0.5,
+  });
+
   estatica("/como-leer", {
     figura: "Guía y glosario",
     bajada: "Para qué sirve, cómo empezar y qué significan los términos que más confunden.",
@@ -824,9 +862,11 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         ["/", "Inicio"],
         ["/fuentes", "Fuentes"],
       ],
-      h1: "Fuentes de datos públicos de Mendoza",
-      resumen: "Todas las fuentes oficiales que usa Mendoza Transparente, con su organismo, frecuencia y descarga en CSV.",
+      h1: "Fuentes y metodología de los datos públicos de Mendoza",
+      resumen:
+        "Todas las fuentes oficiales que usa Mendoza Transparente, con su organismo, frecuencia y descarga en CSV, y qué se hace con cada archivo desde que se descarga hasta que llega a la página.",
       secciones: [
+        { titulo: "Cómo se procesan los datos", items: METHOD_STEPS.map((m) => ({ texto: `${m.title}. ${m.text}` })) },
         {
           titulo: "Fuentes",
           items: index.sources.map((s) => ({
@@ -1148,7 +1188,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
           },
         ],
         fuente: {
-          nombre: "Fuentes oficiales: Legislatura, Gobierno de Mendoza, Junta Electoral, Congreso y Oficina de Ética Pública",
+          nombre: "Legislatura, Gobierno de Mendoza, Junta Electoral, Congreso y Oficina de Ética Pública",
           url: p.fuenteUrl,
         },
       }),
