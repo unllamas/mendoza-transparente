@@ -10,9 +10,11 @@ import { BarList } from "@/charts/bar-list.tsx";
 import { ColumnChart } from "@/charts/column-chart.tsx";
 import { Term } from "@/components/glossary-term.tsx";
 import { FuentesOficiales } from "@/components/official-sources.tsx";
+import { SectionAnswer } from "@/components/section-answer.tsx";
 import { ShareButton } from "@/components/share-button.tsx";
 import { StaleDataAlert } from "@/components/stale-data-alert.tsx";
 import { formatNumber } from "@/lib.ts";
+import { taxRevenueAnswer } from "@/section-answers.ts";
 
 const route = getRouteApi("/recaudacion");
 
@@ -41,6 +43,7 @@ export function RecaudacionPage() {
         Lo que cobra la Administración Tributaria Mendoza (ATM) por los impuestos provinciales: Ingresos Brutos, Sellos, Automotor e
         Inmobiliario. Todo está en pesos de {tema.referencia}, para que se pueda comparar entre años.
       </PageHeader>
+      <SectionAnswer item={taxRevenueAnswer(tema)} />
 
       {monthsBehind > 3 && (
         <StaleDataAlert title={`El último dato de la ATM es de ${MESES[tema.hastaMes - 1]} de ${anio}`} requestId="recaudacion-atm">

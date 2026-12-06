@@ -9,9 +9,11 @@ import { getRouteApi } from "@tanstack/react-router";
 import { BarList } from "@/charts/bar-list.tsx";
 import { LineChart } from "@/charts/line-chart.tsx";
 import { FuentesOficiales } from "@/components/official-sources.tsx";
+import { SectionAnswer } from "@/components/section-answer.tsx";
 import { ShareButton } from "@/components/share-button.tsx";
 import { GOBIERNOS } from "@/gobiernos.ts";
 import { formatDate, formatNumber } from "@/lib.ts";
+import { debtAnswers } from "@/section-answers.ts";
 
 const route = getRouteApi("/deuda");
 
@@ -32,6 +34,9 @@ export function DeudaPage() {
         La deuda pública consolidada de la provincia: bonos, préstamos de organismos internacionales y de bancos. Los montos están en
         dólares para poder comparar años con distinta inflación.
       </PageHeader>
+      {debtAnswers(deuda).map((item) => (
+        <SectionAnswer key={item.question} item={item} />
+      ))}
       <div className="grid gap-3 md:grid-cols-3">
         <StatTile icon={RiBankLine} label="Deuda consolidada" value={usdM(deuda.totalUsd)} note={`Al ${formatDate(deuda.corte)}`} />
         <StatTile

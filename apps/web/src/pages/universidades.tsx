@@ -12,9 +12,11 @@ import { ColumnChart } from "@/charts/column-chart.tsx";
 import { WithBreadcrumbs } from "@/components/breadcrumbs.tsx";
 import { Term } from "@/components/glossary-term.tsx";
 import { FuentesOficiales } from "@/components/official-sources.tsx";
+import { SectionAnswer } from "@/components/section-answer.tsx";
 import { ShareButton } from "@/components/share-button.tsx";
 import { StaleDataAlert } from "@/components/stale-data-alert.tsx";
 import { formatDate, formatNumber } from "@/lib.ts";
+import { universitiesAnswer } from "@/section-answers.ts";
 import type { UniversidadesTema } from "@/types.ts";
 
 const hubRoute = getRouteApi("/universidades");
@@ -31,6 +33,7 @@ export function UniversidadesPage() {
         Las universidades nacionales las paga Nación, no la provincia. En Mendoza hay dos: la Universidad Nacional de Cuyo y las facultades
         regionales de la Universidad Tecnológica Nacional. Los montos están en pesos de {tema.referencia}.
       </PageHeader>
+      <SectionAnswer item={universitiesAnswer(tema)} />
 
       <Section id="universidades" title="Cuál querés mirar">
         <ul className={listVariants()}>

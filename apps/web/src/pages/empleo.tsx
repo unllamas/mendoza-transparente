@@ -7,10 +7,12 @@ import { getRouteApi } from "@tanstack/react-router";
 import { BarList } from "@/charts/bar-list.tsx";
 import { LineChart } from "@/charts/line-chart.tsx";
 import { FuentesOficiales } from "@/components/official-sources.tsx";
+import { SectionAnswer } from "@/components/section-answer.tsx";
 import { ShareButton } from "@/components/share-button.tsx";
 import { TrackedSegmented } from "@/components/tracked-segmented.tsx";
 import { GOBIERNOS } from "@/gobiernos.ts";
 import { formatNumber } from "@/lib.ts";
+import { publicEmploymentAnswer } from "@/section-answers.ts";
 import { useUrlOption } from "@/url-state.ts";
 
 const route = getRouteApi("/empleo-publico");
@@ -38,6 +40,7 @@ export function EmpleoPage() {
         Personal ocupado en la administración pública provincial, comparado con la población. Medirlo cada mil habitantes permite comparar
         provincias de distinto tamaño.
       </PageHeader>
+      <SectionAnswer item={publicEmploymentAnswer(empleo)} />
       <div className="grid gap-3 md:grid-cols-3">
         <StatTile
           icon={RiTeamLine}
