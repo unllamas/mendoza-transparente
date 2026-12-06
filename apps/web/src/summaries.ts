@@ -8,7 +8,8 @@
  *
  * Solo hechos con su número, sin adjetivos (ver `docs/procesos/metodologia.md`).
  */
-import type { Funcionario } from "./types.ts";
+import { limpiarOrganismo } from "./lib.ts";
+import type { Funcionario, OrganismoDetalle, ProveedorDetalle } from "./types.ts";
 
 const nf = new Intl.NumberFormat("es-AR");
 const nf1 = new Intl.NumberFormat("es-AR", { maximumFractionDigits: 1 });
@@ -112,3 +113,108 @@ export function agencySummary(o: {
     .filter(Boolean)
     .join(" ");
 }
+
+type YearAmount = { anio: number; monto: number; real: number };
+
+/** «A, B y C». */
+const joinList = (parts: string[]) => (parts.length > 1 ? `${parts.slice(0, -1).join(", ")} y ${parts.at(-1)}` : (parts[0] ?? ""));
+
+/** El año de más monto (en pesos de hoy) y cuántos años tuvo compras, si hay más de uno con monto. */
+function bestYear(name: string, porAnio: YearAmount[], reference: string | null): string | null {
+  const active = porAnio.filter((y) => y.monto > 0);
+  if (active.length < 2) return null;
+  const best = active.reduce((a, b) => (b.real > a.real ? b : a));
+  const span = `${porAnio[0]!.anio} y ${porAnio.at(-1)!.anio}`;
+  return `${name} ${active.length === porAnio.length ? `tuvo adjudicaciones todos los años entre ${span}` : `tuvo adjudicaciones en ${nf.format(active.length)} de los años entre ${span}`}; el de más monto fue ${best.anio}, con ${pesosText(best.real)}${reference ? ` a valores de ${reference}` : ""}.`;
+}
+
+/**
+ * Lo que agrega la ficha de un proveedor al resumen, con los cruces de COMPR.AR: a quiénes les vende más, en qué años,
+ * su puesto entre las empresas y qué parte ganó por contratación directa. Solo oraciones con datos presentes; el mismo
+ * texto en el prerender y en React. `buyers` llega con el nombre limpio de cada organismo y su parte del total (0 a 100).
+ */
+export function supplierProfile(
+  name: string,
+  d: {
+    procesos: number;
+    directas: number;
+    rank: { position: number; of: number } | null;
+    porAnio: YearAmount[];
+    referenciaReal: string | null;
+  },
+  buyers: { name: string; pct: number }[],
+): string[] {
+  const out: string[] = [];
+  const top = buyers.slice(0, 3).filter((b) => b.pct >= 1);
+  if (top.length > 1) out.push(`Sus principales compradores son ${joinList(top.map((b) => `${b.name} (${Math.round(b.pct)} %)`))}.`);
+  const years = bestYear(name, d.porAnio, d.referenciaReal);
+  if (years) out.push(years);
+  if (d.rank && d.rank.of > 1)
+    out.push(
+      `${name} es la ${nf.format(d.rank.position)}.ª empresa por monto adjudicado entre las ${nf.format(d.rank.of)} que le vendieron al Estado de Mendoza.`,
+    );
+  if (d.procesos >= 3)
+    out.push(
+      d.directas === 0
+        ? `Ninguno de los procesos que ganó ${name} fue por contratación directa.`
+        : `De los ${nf.format(d.procesos)} procesos que ganó ${name}, ${nf.format(d.directas)} fueron contrataciones directas (${Math.round((d.directas / d.procesos) * 100)} %).`,
+    );
+  return out;
+}
+
+/**
+ * Lo que agrega la ficha de un organismo comprador: sus tres proveedores principales, cómo se compara su contratación
+ * directa con la del resto y el año en que más compró. `suppliers` llega con la parte de cada uno en el total (0 a 100).
+ */
+export function agencyProfile(
+  name: string,
+  d: { pctDirecta: number; medianDirect: number | null; porAnio: YearAmount[]; referenciaReal: string | null },
+  suppliers: { name: string; pct: number; named: boolean }[],
+): string[] {
+  const out: string[] = [];
+  // El principal ya lo nombra el resumen: acá van los dos siguientes con ficha.
+  const next = suppliers
+    .slice(1)
+    .filter((s) => s.named && s.pct >= 1)
+    .slice(0, 2);
+  if (next.length)
+    out.push(
+      `${next.length === 1 ? "Otro proveedor grande" : "Otros proveedores grandes"} de ${name} ${next.length === 1 ? "es" : "son"} ${joinList(next.map((s) => `${s.name} (${Math.round(s.pct)} %)`))}.`,
+    );
+  if (d.medianDirect !== null) {
+    // Diferencias de menos de 3 puntos no se marcan: se dice que está en la mitad.
+    const diff = d.pctDirecta - d.medianDirect;
+    const where =
+      Math.abs(diff) < 3
+        ? "cerca de la mitad de los organismos"
+        : diff > 0
+          ? "más que la mitad de los organismos"
+          : "menos que la mitad de los organismos";
+    out.push(
+      `${name} compra por contratación directa ${where}: ${Math.round(d.pctDirecta)} % de sus procesos, contra una mediana de ${Math.round(d.medianDirect)} % entre los organismos con ficha.`,
+    );
+  }
+  const years = bestYear(name, d.porAnio, d.referenciaReal);
+  if (years) out.push(years);
+  return out;
+}
+
+/** Los organismos que le compran a un proveedor, con el nombre limpio y su parte del total (0 a 100). */
+export const supplierBuyers = (d: Pick<ProveedorDetalle, "organismos" | "total">) =>
+  d.total > 0 ? d.organismos.map((o) => ({ name: limpiarOrganismo(o.nombre), pct: (o.monto / d.total) * 100 })) : [];
+
+/**
+ * Los proveedores de un organismo, con su parte del total (0 a 100), en orden. Los que no tienen ficha (personas
+ * humanas y empresas chicas) no se nombran en el texto: a las personas no se las perfila (docs/procesos/metodologia.md).
+ */
+export const agencySuppliers = (d: Pick<OrganismoDetalle, "proveedores" | "total">) =>
+  d.total > 0 ? d.proveedores.map((s) => ({ name: supplierName(s.nombre), pct: (s.monto / d.total) * 100, named: s.slug !== null })) : [];
+
+/** Nombre de un proveedor sin la puntuación rota de COMPR.AR: «DISTRIFAR S.A. .» → «DISTRIFAR S.A.», «COOP .FARMACEUTICA» → «COOP FARMACEUTICA». */
+export const supplierName = (nombre: string) =>
+  nombre
+    .replace(/\s+\.(?=\s|$)/g, "")
+    .replace(/\s\.(?=\S)/g, " ")
+    .replace(/\.{2,}/g, ".")
+    .replace(/\s+/g, " ")
+    .trim();

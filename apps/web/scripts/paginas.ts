@@ -15,12 +15,24 @@ import { join } from "node:path";
 import { chamberSummary } from "../src/chamber-summary.ts";
 import { faqPairs } from "../src/faq.ts";
 import { GLOSSARY } from "../src/glossary.ts";
+import { limpiarOrganismo } from "../src/lib.ts";
 import { budgetYearSummary, feesComparison, municipalitySummary } from "../src/municipality-summary.ts";
 import { NO_PUBLICADO_CATEGORIES } from "../src/no-publicado-categories.ts";
 import { officialQuestions, officialSeoTitle } from "../src/official-questions.ts";
 import { datosMeta, ogImageUrl, PAGES, SITE_NAME, SITE_URL, TITLE_SUFFIX, tituloSinElipsis } from "../src/seo.ts";
 import { ROLES } from "../src/slug.ts";
-import { agencySummary, officialPlace, officialSummary, pesosText, supplierSummary } from "../src/summaries.ts";
+import {
+  agencyProfile,
+  agencySummary,
+  agencySuppliers,
+  officialPlace,
+  officialSummary,
+  pesosText,
+  supplierBuyers,
+  supplierName,
+  supplierProfile,
+  supplierSummary,
+} from "../src/summaries.ts";
 import { suppliersSummary } from "../src/suppliers-summary.ts";
 import type {
   AgencyDetail,
@@ -39,12 +51,14 @@ import type {
   MunicipioPagina,
   NoPublicado,
   OnlineStatus,
+  OrganismoDetalle,
   OrganismoResumen,
   PartyDetail,
   PartySummary,
   PoblacionTema,
   ProcedureGuide,
   ProcedureStep,
+  ProveedorDetalle,
   ProveedorResumen,
   RecaudacionTema,
   SenalesTema,
@@ -129,14 +143,6 @@ const titulo = (...opciones: string[]) => {
   }
   return tituloSinElipsis(opciones.at(-1)!, 60);
 };
-/** Nombre de un proveedor sin la puntuación rota de COMPR.AR: «DISTRIFAR S.A. .» → «DISTRIFAR S.A.», «COOP .FARMACEUTICA» → «COOP FARMACEUTICA». */
-export const supplierName = (nombre: string) =>
-  nombre
-    .replace(/\s+\.(?=\s|$)/g, "")
-    .replace(/\s\.(?=\S)/g, " ")
-    .replace(/\.{2,}/g, ".")
-    .replace(/\s+/g, " ")
-    .trim();
 const descripcion = (t: string) => recortar(t, 160);
 
 // ------------------------------------------------------------------ piezas de HTML y JSON-LD
@@ -2027,8 +2033,14 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
     prioridad: 0.8,
   });
 
+  // Cada nombre con el que COMPR.AR escribe a un organismo con ficha, para enlazarlo desde los proveedores.
+  const agencySlug = new Map(organismos.flatMap((o) => (o.buyers ?? [o.buyer]).map((b) => [b, o.slug] as const)));
   for (const p of proveedores) {
     const path = `/proveedores/${p.slug}`;
+    // Los cruces de COMPR.AR de la ficha completa (a quién le vende, años, puesto, contratación directa).
+    const ficha = await json<ProveedorDetalle | null>(`temas/compras/proveedores/${p.cuit}.json`, null);
+    const buyers = ficha ? supplierBuyers(ficha) : [];
+    const perfil = ficha ? supplierProfile(supplierName(p.nombre), ficha, buyers) : [];
     const anios = p.primera && p.ultima ? ` entre ${p.primera.slice(0, 4)} y ${p.ultima.slice(0, 4)}` : "";
     // El mismo resumen que muestra la ficha debajo del nombre (src/summaries.ts).
     const resumen = supplierSummary({
@@ -2073,7 +2085,19 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
       html: cuerpo({
         migas,
         h1: `${supplierName(p.nombre)}: contratos con el Estado de Mendoza`,
-        resumen,
+        resumen: [resumen, ...perfil].join(" "),
+        secciones: [
+          {
+            titulo: "Organismos que le compran",
+            items: (ficha?.organismos ?? []).map((o) => {
+              const slug = agencySlug.get(o.nombre);
+              return {
+                texto: `${limpiarOrganismo(o.nombre)}: ${pesos(o.monto)} en ${nf.format(o.procesos)} ${o.procesos === 1 ? "proceso" : "procesos"}`,
+                ...(slug ? { href: `/organismos/${slug}` } : {}),
+              };
+            }),
+          },
+        ],
         datos: [
           ["CUIT", p.cuit],
           ["Total adjudicado", pesos(p.total)],
@@ -2124,6 +2148,8 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
 
   for (const o of organismos) {
     const path = `/organismos/${o.slug}`;
+    const ficha = await json<OrganismoDetalle | null>(`temas/compras/organismos/${o.slug}.json`, null);
+    const perfil = ficha ? agencyProfile(o.nombre, ficha, agencySuppliers(ficha)) : [];
     // El mismo resumen que muestra la ficha debajo del nombre (src/summaries.ts).
     const resumen = agencySummary({
       name: o.nombre,
@@ -2156,7 +2182,16 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
       html: cuerpo({
         migas,
         h1: `Compras de ${o.nombre}`,
-        resumen,
+        resumen: [resumen, ...perfil].join(" "),
+        secciones: [
+          {
+            titulo: "Principales proveedores",
+            items: (ficha?.proveedores ?? []).map((s) => ({
+              texto: `${s.nombre}: ${pesos(s.monto)} en ${nf.format(s.procesos)} ${s.procesos === 1 ? "proceso" : "procesos"}`,
+              ...(s.slug ? { href: `/proveedores/${s.slug}` } : {}),
+            })),
+          },
+        ],
         datos: [
           ["Total adjudicado", pesos(o.total)],
           ["Procesos", nf.format(o.procesos)],

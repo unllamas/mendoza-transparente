@@ -27,7 +27,15 @@ import { Proveedor } from "@/components/purchase-detail.tsx";
 import { ShareButton } from "@/components/share-button.tsx";
 import { formatDate, formatNumber, limpiarOrganismo, normalizeText } from "@/lib.ts";
 import { slugProveedor } from "@/slug.ts";
-import { agencySummary, supplierSummary } from "@/summaries.ts";
+import {
+  agencyProfile,
+  agencySummary,
+  agencySuppliers,
+  supplierBuyers,
+  supplierName,
+  supplierProfile,
+  supplierSummary,
+} from "@/summaries.ts";
 import { suppliersSummary } from "@/suppliers-summary.ts";
 import type { ProveedorDetalle } from "@/types.ts";
 import { useUrlText } from "@/url-state.ts";
@@ -102,9 +110,11 @@ export function ProveedoresPage() {
   );
 }
 
-/** El resumen de la ficha de un proveedor, con el organismo que más le compró si son varios. */
+/**
+ * El resumen de la ficha de un proveedor, igual al del HTML prerenderizado. A quién le vende más lo dice
+ * `supplierProfile`, en el párrafo siguiente.
+ */
 function supplierSummaryOf(p: ProveedorDetalle, name: string): string {
-  const main = p.organismos.length > 1 ? p.organismos[0] : null;
   return supplierSummary({
     name,
     total: p.total,
@@ -114,7 +124,6 @@ function supplierSummaryOf(p: ProveedorDetalle, name: string): string {
     companyType: p.empresa?.tipoSocietario ?? null,
     place: p.empresa?.localidad ?? null,
     activity: p.empresa?.actividad ?? null,
-    mainBuyer: main && p.total > 0 ? { name: limpiarOrganismo(main.nombre), pct: (main.monto / p.total) * 100 } : null,
   });
 }
 
@@ -154,6 +163,10 @@ export function ProveedorPage() {
             <div className="flex flex-col gap-3">
               <h1 className="text-title-1-semibold tracking-tight text-balance break-words sm:text-display-4-semibold">{nombre}</h1>
               <p className="text-headline-regular text-pretty text-text-secondary">{supplierSummaryOf(ficha, nombre)}</p>
+              {/* Los cruces de COMPR.AR: el mismo texto que el HTML prerenderizado (src/summaries.ts). */}
+              <p className="text-body-regular text-pretty text-text-secondary">
+                {supplierProfile(supplierName(nombre), ficha, supplierBuyers(ficha)).join(" ")}
+              </p>
             </div>
           </WithBreadcrumbs>
         }
@@ -246,6 +259,9 @@ export function OrganismoPage() {
                   mainSupplier: o.proveedorPrincipal,
                 })}
               </PageHeader>
+              <p className="text-body-regular text-pretty text-text-secondary">
+                {agencyProfile(o.nombre, o, agencySuppliers(o)).join(" ")}
+              </p>
             </WithBreadcrumbs>
 
             <div className="grid grid-cols-2 gap-3">

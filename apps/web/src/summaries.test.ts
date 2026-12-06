@@ -1,5 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { agencySummary, officialPlace, officialSummary, supplierSummary } from "./summaries.ts";
+import {
+  agencyProfile,
+  agencySummary,
+  agencySuppliers,
+  officialPlace,
+  officialSummary,
+  supplierBuyers,
+  supplierProfile,
+  supplierSummary,
+} from "./summaries.ts";
 
 const official = {
   nombre: "Ana Pérez",
@@ -109,5 +118,55 @@ describe("officialPlace", () => {
     expect(officialPlace({ ...official, grupo: "ejecutivo", organismo: "Ministerio de Producción", cargo: "Ministro de Producción" })).toBe(
       "ministro de Producción",
     );
+  });
+});
+
+describe("supplierProfile", () => {
+  test("compradores con su parte, años, puesto y contratación directa", () => {
+    const d = {
+      procesos: 10,
+      directas: 4,
+      rank: { position: 3, of: 50 },
+      porAnio: [
+        { anio: 2023, monto: 1e6, real: 3e6 },
+        { anio: 2024, monto: 0, real: 0 },
+        { anio: 2025, monto: 2e6, real: 2.5e6 },
+      ],
+      referenciaReal: "sep 2026",
+    };
+    const buyers = supplierBuyers({
+      total: 3e6,
+      organismos: [
+        { nombre: "1-08-75 - Hospital Central", monto: 2e6, procesos: 5 },
+        { nombre: "Dcción. Gral. de Escuelas", monto: 1e6, procesos: 5 },
+      ],
+    });
+    expect(supplierProfile("ACME S.A.", d, buyers)).toEqual([
+      "Sus principales compradores son Hospital Central (67 %) y Dirección General de Escuelas (33 %).",
+      "ACME S.A. tuvo adjudicaciones en 2 de los años entre 2023 y 2025; el de más monto fue 2023, con $ 3 millones a valores de sep 2026.",
+      "ACME S.A. es la 3.ª empresa por monto adjudicado entre las 50 que le vendieron al Estado de Mendoza.",
+      "De los 10 procesos que ganó ACME S.A., 4 fueron contrataciones directas (40 %).",
+    ]);
+  });
+});
+
+describe("agencyProfile", () => {
+  test("no nombra a quien no tiene ficha (las personas no se perfilan) y compara con la mediana", () => {
+    const o = {
+      pctDirecta: 80,
+      medianDirect: 44,
+      porAnio: [{ anio: 2025, monto: 1, real: 1 }],
+      referenciaReal: null,
+      total: 100,
+      proveedores: [
+        { cuit: "1", nombre: "Uno S.A.", monto: 30, procesos: 1, slug: "uno" },
+        { cuit: "2", nombre: "Persona Humana", monto: 20, procesos: 1, slug: null },
+        { cuit: "3", nombre: "Dos S.R.L. .", monto: 10, procesos: 1, slug: "dos" },
+      ],
+    };
+    expect(agencyProfile("Hospital X", o, agencySuppliers(o))).toEqual([
+      "Otro proveedor grande de Hospital X es Dos S.R.L. (10 %).",
+      "Hospital X compra por contratación directa más que la mitad de los organismos: 80 % de sus procesos, contra una mediana de 44 % entre los organismos con ficha.",
+    ]);
   });
 });
