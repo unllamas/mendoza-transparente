@@ -162,7 +162,7 @@ Plan original de la etapa:
 Que Google y la gente vean un sitio vivo, sin mover fechas en falso:
 
 1. **Volver a publicar `/novedades` cada semana** (skill `novedades`). Es la señal más directa de sitio vivo y el lugar desde donde se enlaza cada página nueva o mejorada.
-2. **«Actualizado el <fecha>» visible en cada ficha y página de datos,** con la fecha de la fuente y `dateModified` en el JSON-LD. El HTML prerenderizado ya lo admite (`actualizado` en `cuerpo()`); falta mostrarlo en React y usarlo en todas las fichas.
+2. **«Actualizado el <fecha>» visible en cada ficha y página de datos,** con la fecha de la fuente y `dateModified` en el JSON-LD. Hecho en #198: todas las páginas lo muestran con su `lastmod` (ver «Fecha visible» en `docs/procesos/web.md`).
 3. **«Qué cambió»** en las páginas de sección: las declaraciones juradas nuevas, los contratos de la semana y las leyes publicadas, a partir de `scripts/data-changes.ts`, que ya calcula las diferencias de cada actualización.
 4. **Avisarles a los buscadores cuando algo cambia:** activar Crawler Hints en Cloudflare (gratis; usa IndexNow para Bing y Yandex) y solicitar la indexación en Search Console de las páginas mejoradas en la semana.
 5. **Confianza (E-E-A-T):** en cada ficha, la fuente con su fecha y un link a la metodología (`/como-leer`). Una página «Quiénes somos», que hoy no existe (puede ser una sección de `/como-leer`), con quién lo hace, cómo se financia y cómo se corrigen los errores, con la misma oración que describe el proyecto en GitHub y en las redes (lista, puntos 13 y 14).
