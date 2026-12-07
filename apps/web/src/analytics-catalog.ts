@@ -104,6 +104,26 @@ export const EVENT_CATALOG: EventDoc[] = [
     tags: ["navegación"],
   },
   {
+    event: "footer.project.open",
+    description: "Tocó un link de «Sobre el proyecto» en el pie. Propiedad page: /acerca-de, /fuentes, /como-leer o github.",
+    tags: ["navegación"],
+  },
+  {
+    event: "sources.report_error",
+    description: "Tocó «¿Ves un error? Avisanos» en la sección «Fuentes oficiales de esta página». Propiedad path: la página.",
+    tags: ["participación"],
+  },
+  {
+    event: "law.bulletin.open",
+    description: "Tocó «Boletín Oficial de Mendoza» en la ficha de una ley. Propiedad path: la ley.",
+    tags: ["navegación"],
+  },
+  {
+    event: "agency.suppliers.open",
+    description: "Tocó «Todos los proveedores del Estado de Mendoza» en la ficha de un organismo de /gobierno.",
+    tags: ["navegación"],
+  },
+  {
     event: "footer.friend_site.open",
     description: "Tocó un sitio amigo en el pie. Propiedades site (el dominio) y href (con los UTM).",
     tags: ["navegación"],

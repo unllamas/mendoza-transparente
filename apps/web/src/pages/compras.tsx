@@ -24,10 +24,19 @@ import { FaqSection } from "@/components/faq-section.tsx";
 import { ListSearch } from "@/components/list-search.tsx";
 import { FuentesOficiales } from "@/components/official-sources.tsx";
 import { Proveedor } from "@/components/purchase-detail.tsx";
+import { RowLink } from "@/components/row-link.tsx";
 import { ShareButton } from "@/components/share-button.tsx";
 import { formatDate, formatNumber, limpiarOrganismo, normalizeText } from "@/lib.ts";
 import { slugProveedor } from "@/slug.ts";
-import { agencySummary, supplierSummary } from "@/summaries.ts";
+import {
+  agencyProfile,
+  agencySummary,
+  agencySuppliers,
+  supplierBuyers,
+  supplierName,
+  supplierProfile,
+  supplierSummary,
+} from "@/summaries.ts";
 import { suppliersSummary } from "@/suppliers-summary.ts";
 import type { ProveedorDetalle } from "@/types.ts";
 import { useUrlText } from "@/url-state.ts";
@@ -77,7 +86,13 @@ export function ProveedoresPage() {
         <ul className={listVariants()}>
           {visibles.slice(0, mostrar).map((p) => (
             <li key={p.slug}>
-              <Link to="/proveedores/$slug" params={{ slug: p.slug }} className={listRowVariants()}>
+              <RowLink
+                path={`/proveedores/${p.slug}`}
+                trailing={<RiArrowRightSLine className="size-5 shrink-0 text-text-link" aria-hidden />}
+                to="/proveedores/$slug"
+                params={{ slug: p.slug }}
+                className={listRowVariants()}
+              >
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="truncate text-body-medium group-hover:text-text-link" title={p.nombre}>
                     {p.nombre}
@@ -88,8 +103,7 @@ export function ProveedoresPage() {
                   </span>
                 </span>
                 <span className="text-body-medium whitespace-nowrap tabular-nums">{formatMoneda(p.total, "ARS")}</span>
-                <RiArrowRightSLine className="size-5 shrink-0 text-text-link" aria-hidden />
-              </Link>
+              </RowLink>
             </li>
           ))}
         </ul>
@@ -102,9 +116,11 @@ export function ProveedoresPage() {
   );
 }
 
-/** El resumen de la ficha de un proveedor, con el organismo que más le compró si son varios. */
+/**
+ * El resumen de la ficha de un proveedor, igual al del HTML prerenderizado. A quién le vende más lo dice
+ * `supplierProfile`, en el párrafo siguiente.
+ */
 function supplierSummaryOf(p: ProveedorDetalle, name: string): string {
-  const main = p.organismos.length > 1 ? p.organismos[0] : null;
   return supplierSummary({
     name,
     total: p.total,
@@ -114,7 +130,6 @@ function supplierSummaryOf(p: ProveedorDetalle, name: string): string {
     companyType: p.empresa?.tipoSocietario ?? null,
     place: p.empresa?.localidad ?? null,
     activity: p.empresa?.actividad ?? null,
-    mainBuyer: main && p.total > 0 ? { name: limpiarOrganismo(main.nombre), pct: (main.monto / p.total) * 100 } : null,
   });
 }
 
@@ -154,6 +169,10 @@ export function ProveedorPage() {
             <div className="flex flex-col gap-3">
               <h1 className="text-title-1-semibold tracking-tight text-balance break-words sm:text-display-4-semibold">{nombre}</h1>
               <p className="text-headline-regular text-pretty text-text-secondary">{supplierSummaryOf(ficha, nombre)}</p>
+              {/* Los cruces de COMPR.AR: el mismo texto que el HTML prerenderizado (src/summaries.ts). */}
+              <p className="text-body-regular text-pretty text-text-secondary">
+                {supplierProfile(supplierName(nombre), ficha, supplierBuyers(ficha)).join(" ")}
+              </p>
             </div>
           </WithBreadcrumbs>
         }
@@ -190,7 +209,13 @@ export function OrganismosPage() {
         <ul className={listVariants()}>
           {visibles.slice(0, mostrar).map((o) => (
             <li key={o.slug}>
-              <Link to="/organismos/$slug" params={{ slug: o.slug }} className={listRowVariants()}>
+              <RowLink
+                path={`/organismos/${o.slug}`}
+                trailing={<RiArrowRightSLine className="size-5 shrink-0 text-text-link" aria-hidden />}
+                to="/organismos/$slug"
+                params={{ slug: o.slug }}
+                className={listRowVariants()}
+              >
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="truncate text-body-medium group-hover:text-text-link" title={limpiarOrganismo(o.nombre)}>
                     {limpiarOrganismo(o.nombre)}
@@ -200,8 +225,7 @@ export function OrganismosPage() {
                   </span>
                 </span>
                 <span className="text-body-medium whitespace-nowrap tabular-nums">{formatMoneda(o.total, "ARS")}</span>
-                <RiArrowRightSLine className="size-5 shrink-0 text-text-link" aria-hidden />
-              </Link>
+              </RowLink>
             </li>
           ))}
         </ul>
@@ -246,6 +270,9 @@ export function OrganismoPage() {
                   mainSupplier: o.proveedorPrincipal,
                 })}
               </PageHeader>
+              <p className="text-body-regular text-pretty text-text-secondary">
+                {agencyProfile(o.nombre, o, agencySuppliers(o)).join(" ")}
+              </p>
             </WithBreadcrumbs>
 
             <div className="grid grid-cols-2 gap-3">
@@ -298,10 +325,15 @@ export function OrganismoPage() {
               return (
                 <li key={p.cuit}>
                   {p.slug ? (
-                    <Link to="/proveedores/$slug" params={{ slug: p.slug }} className={listRowVariants()}>
+                    <RowLink
+                      path={`/proveedores/${p.slug}`}
+                      trailing={<RiArrowRightSLine className="size-5 shrink-0 text-text-link" aria-hidden />}
+                      to="/proveedores/$slug"
+                      params={{ slug: p.slug }}
+                      className={listRowVariants()}
+                    >
                       {fila}
-                      <RiArrowRightSLine className="size-5 shrink-0 text-text-link" aria-hidden />
-                    </Link>
+                    </RowLink>
                   ) : (
                     <div className={listRowVariants({ interactive: false })}>{fila}</div>
                   )}

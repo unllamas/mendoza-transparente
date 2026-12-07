@@ -20,6 +20,7 @@ import { useMemo, useState } from "react";
 import { Breadcrumbs, WithBreadcrumbs } from "@/components/breadcrumbs.tsx";
 import { ListSearch } from "@/components/list-search.tsx";
 import { FuentesOficiales } from "@/components/official-sources.tsx";
+import { RowLink } from "@/components/row-link.tsx";
 import { ShareButton } from "@/components/share-button.tsx";
 import { formatDate, normalizeText } from "@/lib.ts";
 import type { LeyDetalle } from "@/types.ts";
@@ -59,7 +60,14 @@ export function LeyesPage() {
         <ul className={listVariants()}>
           {visibles.slice(0, mostrar).map((l) => (
             <li key={l.numero}>
-              <Link to="/leyes/$numero" params={{ numero: l.numero }} className={cx(listRowVariants(), "sm:px-5")}>
+              <RowLink
+                path={`/leyes/${l.numero}`}
+                trailing={<RiArrowRightSLine className="size-4 shrink-0 text-text-link" aria-hidden />}
+                plainClassName={cx(listRowVariants({ interactive: false }), "sm:px-5")}
+                to="/leyes/$numero"
+                params={{ numero: l.numero }}
+                className={cx(listRowVariants(), "sm:px-5")}
+              >
                 <span className="w-14 shrink-0 font-medium tabular-nums">{l.numero}</span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="truncate group-hover:text-text-link" title={l.titulo}>
@@ -69,8 +77,7 @@ export function LeyesPage() {
                     {[l.tema, l.fecha && formatDate(l.fecha)].filter(Boolean).join(" · ")}
                   </span>
                 </span>
-                <RiArrowRightSLine className="size-4 shrink-0 text-text-link" aria-hidden />
-              </Link>
+              </RowLink>
             </li>
           ))}
         </ul>
@@ -219,6 +226,20 @@ export function LeyPage() {
           <RiExternalLinkLine className="size-5" aria-hidden />
         </a>
       )}
+
+      {/* Enlace interno a la ficha del Boletín (docs/planes/recuperar-busquedas.md, etapa 5). */}
+      <p className="text-body-regular text-text-secondary text-pretty">
+        Se publicó en el{" "}
+        <Link
+          to="/datos/$fuente"
+          params={{ fuente: "boletin-oficial" }}
+          className="text-text-link hover:underline"
+          data-track="law.bulletin.open"
+        >
+          Boletín Oficial de Mendoza
+        </Link>
+        {ley.boletin ? ` N.º ${ley.boletin}` : ""}, donde salen todas las leyes, decretos y resoluciones de la provincia.
+      </p>
 
       {ley.bloques.length > 0 && <TextoCompleto ley={ley} />}
 

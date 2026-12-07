@@ -99,16 +99,16 @@ export const PAGES: Record<string, PageMeta> = {
     activa: true,
   },
   "/fuentes": {
-    title: `Fuentes de datos públicos de Mendoza${TITLE_SUFFIX}`,
+    title: "Fuentes y metodología de los datos públicos de Mendoza",
     description:
-      "Datos públicos de Mendoza en un solo lugar: todas las fuentes oficiales que usamos, de dónde salen, cada cuánto se actualizan y cómo descargarlas en CSV.",
+      "Todas las fuentes oficiales que usamos, cómo se descarga, guarda y ordena cada archivo, cada cuánto se actualiza y cómo descargarlo en CSV.",
     ogSlug: "fuentes",
     ogTitle: "Fuentes de datos públicos",
     eyebrow: "FUENTES",
     activa: true,
   },
   "/no-publicado": {
-    title: `Lo que el Estado de Mendoza no publica${TITLE_SUFFIX}`,
+    title: "Lo que el Estado de Mendoza no publica",
     description:
       "Transparencia en Mendoza: los datos públicos que el Gobierno no publica, quién debería hacerlo y cómo pedirlos vos con la Ley 9070 de acceso a la información.",
     ogSlug: "no-publicado",
@@ -126,7 +126,7 @@ export const PAGES: Record<string, PageMeta> = {
     activa: true,
   },
   "/cartel": {
-    title: `Hacé un cartel con datos de tu municipio${TITLE_SUFFIX}`,
+    title: "Hacé un cartel con datos de tu municipio",
     description:
       "Qué publica tu municipio, cuánta plata recibe, en qué gasta y cuántos empleados tiene: armá un cartel para imprimir o compartir en redes.",
     ogSlug: "cartel",
@@ -162,7 +162,7 @@ export const PAGES: Record<string, PageMeta> = {
     activa: true,
   },
   "/municipios": {
-    title: `Municipios de Mendoza: datos de los 18${TITLE_SUFFIX}`,
+    title: "Municipios de Mendoza: datos de los 18",
     description:
       "Los 18 municipios de Mendoza: quién es el intendente, cuántos habitantes tiene cada departamento, cuánta coparticipación recibe y quiénes son sus legisladores.",
     ogSlug: "municipios",
@@ -170,8 +170,17 @@ export const PAGES: Record<string, PageMeta> = {
     eyebrow: "MUNICIPIOS",
     activa: true,
   },
+  "/acerca-de": {
+    title: "Acerca de Mendoza Transparente: quién lo hace y por qué",
+    description:
+      "Quién hace Mendoza Transparente, por qué es independiente y apartidario, cómo se sostiene sin financiamiento y cómo avisar un error o sumarse.",
+    ogSlug: "acerca-de",
+    ogTitle: "Acerca de Mendoza Transparente",
+    eyebrow: "ACERCA DE",
+    activa: true,
+  },
   "/como-leer": {
-    title: `Cómo usar Mendoza Transparente: guía y glosario${TITLE_SUFFIX}`,
+    title: "Cómo usar Mendoza Transparente: guía y glosario",
     description:
       "Para qué sirve Mendoza Transparente, cómo empezar a leer los datos públicos de Mendoza y qué significan coparticipación, valor fiscal o contratación directa.",
     ogSlug: "como-leer",
@@ -189,7 +198,7 @@ export const PAGES: Record<string, PageMeta> = {
     activa: true,
   },
   "/participar": {
-    title: `Participá: registrá tu pedido de información${TITLE_SUFFIX}`,
+    title: "Participá: registrá tu pedido de información",
     description:
       "Registrá el número de trámite de tu pedido de acceso a la información en Mendoza, contanos qué te respondieron, reportá un error o sugerí un dato.",
     ogSlug: "participar",
@@ -198,7 +207,7 @@ export const PAGES: Record<string, PageMeta> = {
     activa: true,
   },
   "/gobierno": {
-    title: `Cómo está organizado el Gobierno de Mendoza${TITLE_SUFFIX}`,
+    title: "Cómo está organizado el Gobierno de Mendoza",
     description:
       "Gobierno de Mendoza por dentro: cada ministerio y organismo, quién lo conduce, cuántos cargos tiene, cuánto cuesta su personal, qué hace y qué compra.",
     ogSlug: "gobierno",
@@ -254,30 +263,101 @@ export const PAGES: Record<string, PageMeta> = {
   },
 };
 
-function recortar(texto: string, max: number): string {
-  if (texto.length <= max) return texto;
-  const corte = texto.slice(0, max - 1);
-  return `${corte.slice(0, corte.lastIndexOf(" ") > 0 ? corte.lastIndexOf(" ") : corte.length).replace(/[\s,.;:]+$/, "")}…`;
+/** Palabras que no pueden cerrar un título cortado («…terreno en», «…obras de»). */
+const COLGANTES = /\s+(?:a|al|como|con|de|del|desde|e|el|en|entre|hasta|la|las|lo|los|más|o|para|por|que|se|sin|sobre|su|sus|un|una|y)$/i;
+/**
+ * Corta a `max` caracteres en el último separador («,», «:», «;» o espacio), sin «…» y sin dejar colgando una
+ * preposición o un artículo. Un título con «…» se lee como generado en serie; uno que cierra en una palabra con
+ * sentido, no.
+ */
+export function tituloSinElipsis(texto: string, max: number): string {
+  let t = texto.replace(/\s+/g, " ").trim();
+  if (t.length > max) {
+    const corte = t.slice(0, max + 1);
+    const i = Math.max(corte.lastIndexOf(" "), corte.lastIndexOf(","), corte.lastIndexOf(":"), corte.lastIndexOf(";"));
+    t = i > 0 ? corte.slice(0, i) : t.slice(0, max);
+  }
+  for (let previo = ""; previo !== t; ) {
+    previo = t;
+    t = t.replace(/[\s,.;:(–-]+$/, "").replace(COLGANTES, "");
+  }
+  return t;
+}
+/**
+ * Descripción para buscadores sin «…»: suma oraciones enteras mientras entren en `max`. Cada parte es una oración o una
+ * lista de alternativas, de la más larga a la más corta: entra la primera que cabe, o ninguna. Si ni la primera oración
+ * entra, se corta en una palabra con sentido y se cierra con punto. Una descripción cortada con «…» se lee como
+ * generada en serie y Google la reemplaza por otro texto de la página.
+ */
+export function descripcionSinElipsis(parts: (string | string[])[], max = 160): string {
+  let out = "";
+  const fits = (o: string) => (out ? out.length + 1 : 0) + o.length <= max;
+  const add = (o: string) => {
+    out = out ? `${out} ${o}` : o;
+  };
+  for (const part of parts) {
+    if (typeof part !== "string") {
+      const fit = part.map((o) => o.replace(/\s+/g, " ").trim()).find((o) => o && fits(o));
+      if (fit) add(fit);
+      continue;
+    }
+    // Las oraciones de un texto entran en orden y sin saltear ninguna: saltear una deja la siguiente sin contexto.
+    for (const sentence of part
+      .replace(/\s+/g, " ")
+      .trim()
+      .split(/(?<=[.?!])\s+(?=[¿A-ZÁÉÍÓÚÑ0-9])/)) {
+      if (fits(sentence)) add(sentence);
+      else {
+        if (!out) add(`${clauseCut(sentence, max - 1)}.`);
+        break;
+      }
+    }
+  }
+  return out;
 }
 
-/** Metadatos de /datos/<fuente> a partir de la fuente de index.json. */
+/**
+ * Corta antes de una enumeración («: …») si deja al menos el 60 % del largo, así no queda una lista a medias; si
+ * no, en la última coma que deje 3/4; y si no hay, en una palabra con sentido.
+ */
+function clauseCut(text: string, max: number): string {
+  const head = text.slice(0, max + 1);
+  const list = head.lastIndexOf(": ");
+  if (list >= max * 0.6) return tituloSinElipsis(head.slice(0, list), max);
+  const comma = head.lastIndexOf(", ");
+  return comma >= max * 0.75 ? tituloSinElipsis(head.slice(0, comma), max) : tituloSinElipsis(text, max);
+}
+
+/** Títulos de /datos/<fuente> escritos como lo que la gente busca, para las fuentes que ya reciben esas búsquedas. */
+const DATA_TITLES: Record<string, string> = {
+  "boletin-oficial": "Boletín Oficial de Mendoza: leyes, decretos y resoluciones",
+  legislatura: "Legislatura de Mendoza: diputados, senadores y viáticos",
+};
+
 /**
  * Título de la ficha de una fuente. Antes se cortaba el nombre para que entrara la marca («Boletín Oficial de Mendoza
  * (índice…»): ahora, si no entra, se saca la aclaración entre paréntesis, y la marca va solo si sobra lugar.
  */
 function dataTitle(name: string): string {
   const short = name.length > 60 ? name.replace(/\s*\(.*$/, "") : name;
-  const base = short.length <= 60 ? short : recortar(short, 60);
+  const base = tituloSinElipsis(short, 60);
   return base.length + TITLE_SUFFIX.length <= 60 ? base + TITLE_SUFFIX : base;
 }
 
+/** Metadatos de /datos/<fuente> a partir de la fuente de index.json. */
 export function datosMeta(fuente: Pick<SourceMeta, "id" | "nombre" | "descripcion" | "organismo">): PageMeta {
   return {
-    title: dataTitle(fuente.nombre),
-    description: recortar(
-      `${fuente.descripcion} Datos abiertos de ${fuente.organismo} para descargar en CSV, con diccionario y fuente original. Mendoza Transparente.`,
-      160,
-    ),
+    title: DATA_TITLES[fuente.id] ?? dataTitle(fuente.nombre),
+    description: descripcionSinElipsis([
+      fuente.descripcion,
+      [
+        `Datos abiertos de ${fuente.organismo} para descargar en CSV, con diccionario y fuente original.`,
+        `Datos abiertos de ${fuente.organismo}, en CSV.`,
+        "Para descargar en CSV, con diccionario y fuente original.",
+        "Para descargar en CSV.",
+      ],
+      ["Mendoza Transparente."],
+    ]),
     ogSlug: `datos-${fuente.id}`,
     ogTitle: fuente.nombre,
     eyebrow: "DATOS",

@@ -1,6 +1,6 @@
 import { Alert } from "@mt/ui/components/alert";
 import { PersonAvatar } from "@mt/ui/components/avatar";
-import { cardVariants, listRowVariants, listVariants } from "@mt/ui/components/card";
+import { cardVariants, listRowVariants, listVariants, tileVariants } from "@mt/ui/components/card";
 import { PageHeader, Section } from "@mt/ui/components/section";
 import { StatTile } from "@mt/ui/components/stat-tile";
 import { cx } from "@mt/ui/lib/cx";
@@ -26,12 +26,15 @@ import { FaqSection } from "@/components/faq-section.tsx";
 import { LandscapePhoto } from "@/components/landscape-photo.tsx";
 import { MunicipalTransparencySection } from "@/components/municipal-transparency.tsx";
 import { FuentesOficiales } from "@/components/official-sources.tsx";
+import { RowLink } from "@/components/row-link.tsx";
+import { SectionAnswer } from "@/components/section-answer.tsx";
 import { ShareButton } from "@/components/share-button.tsx";
 import { StaffChange } from "@/components/staff-change.tsx";
 import { TrackedSegmented } from "@/components/tracked-segmented.tsx";
 import { formatDate, formatNumber } from "@/lib.ts";
 import { municipalitySummary } from "@/municipality-summary.ts";
 import { DEFAULT_PHOTO, municipalityPhoto } from "@/photos.ts";
+import { municipalitiesAnswer } from "@/section-answers.ts";
 import { slug } from "@/slug.ts";
 import type { MunicipioPagina } from "@/types.ts";
 import { useUrlOption } from "@/url-state.ts";
@@ -103,6 +106,7 @@ export function MunicipiosPage() {
           <PageHeader action={<ShareButton />} title="Los 18 municipios de Mendoza">
             Quién gobierna cada uno, cuántos habitantes tiene, cuánta coparticipación recibe, cuánto personal tiene y qué publica.
           </PageHeader>
+          <SectionAnswer item={municipalitiesAnswer(municipios)} />
         </WithBreadcrumbs>
       </div>
       <TrackedSegmented label="Ver en el mapa" options={METRICS} value={metric} onChange={setMetric} />
@@ -307,7 +311,9 @@ export function MunicipioPage() {
           <Section id="comercio" title="Abrir un comercio">
             <div className="grid gap-3 sm:grid-cols-2">
               {m.commerce.procedure && (
-                <Link
+                <RowLink
+                  path={`/municipios/${m.slug}/tramites/abrir-un-comercio`}
+                  plainClassName={cx(tileVariants(), "flex flex-col gap-1")}
                   to="/municipios/$slug/tramites/abrir-un-comercio"
                   params={{ slug: m.slug }}
                   className={cx(cardVariants(), "flex flex-col gap-1")}
@@ -322,10 +328,12 @@ export function MunicipioPage() {
                     <span className="min-w-0 text-body-medium text-text-link">Pasos, requisitos y costos</span>
                     <RiArrowRightSLine className="size-5 shrink-0 text-text-link" aria-hidden />
                   </span>
-                </Link>
+                </RowLink>
               )}
               {m.commerce.feesYear && (
-                <Link
+                <RowLink
+                  path={`/municipios/${m.slug}/tasas`}
+                  plainClassName={cx(tileVariants(), "flex flex-col gap-1")}
                   to="/municipios/$slug/tasas"
                   params={{ slug: m.slug }}
                   className={cx(cardVariants(), "flex flex-col gap-1")}
@@ -340,7 +348,7 @@ export function MunicipioPage() {
                     <span className="min-w-0 text-body-medium text-text-link">Cuánto cobra por cada rubro</span>
                     <RiArrowRightSLine className="size-5 shrink-0 text-text-link" aria-hidden />
                   </span>
-                </Link>
+                </RowLink>
               )}
             </div>
           </Section>
@@ -471,7 +479,12 @@ export function MunicipioPage() {
             <ul className={listVariants()}>
               {m.legisladores.map((l) => (
                 <li key={l.id}>
-                  <Link to="/funcionarios/$role/$slug" params={{ role: l.role, slug: l.slug }} className={listRowVariants()}>
+                  <RowLink
+                    path={`/funcionarios/${l.role}/${l.slug}`}
+                    to="/funcionarios/$role/$slug"
+                    params={{ role: l.role, slug: l.slug }}
+                    className={listRowVariants()}
+                  >
                     <PersonAvatar name={l.nombre} photo={l.foto} party={l.party} className="size-10 text-caption-1-regular" />
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                       <span className="truncate font-medium group-hover:text-text-link">{l.nombre}</span>
@@ -480,7 +493,7 @@ export function MunicipioPage() {
                       </span>
                     </span>
                     <RiArrowRightSLine className="size-4 shrink-0 text-text-link" aria-hidden />
-                  </Link>
+                  </RowLink>
                 </li>
               ))}
             </ul>

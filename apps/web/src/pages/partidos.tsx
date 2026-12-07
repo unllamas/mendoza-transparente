@@ -9,6 +9,7 @@ import { Breadcrumbs, WithBreadcrumbs } from "@/components/breadcrumbs.tsx";
 import { EntityColumns } from "@/components/entity-columns.tsx";
 import { ListSearch } from "@/components/list-search.tsx";
 import { FuentesOficiales } from "@/components/official-sources.tsx";
+import { RowLink } from "@/components/row-link.tsx";
 import { ShareButton } from "@/components/share-button.tsx";
 import { formatDate, formatNumber, normalizeText } from "@/lib.ts";
 import type { GrupoFuncionario, PartyDetail, PartySummary } from "@/types.ts";
@@ -88,14 +89,20 @@ function PartyList({ id, title, parties }: { id: string; title: string; parties:
       <ul className={listVariants()}>
         {parties.map((p) => (
           <li key={p.slug}>
-            <Link to="/partidos/$slug" params={{ slug: p.slug }} data-track="party.open" className={listRowVariants()}>
+            <RowLink
+              path={`/partidos/${p.slug}`}
+              trailing={<RiArrowRightSLine className="size-5 shrink-0 text-text-link" aria-hidden />}
+              to="/partidos/$slug"
+              params={{ slug: p.slug }}
+              data-track="party.open"
+              className={listRowVariants()}
+            >
               <PartyAvatar party={p} className="size-10" />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="truncate font-medium text-text-link">{p.name}</span>
                 <span className="truncate text-body-regular text-text-tertiary">{partyLine(p)}</span>
               </span>
-              <RiArrowRightSLine className="size-5 shrink-0 text-text-link" aria-hidden />
-            </Link>
+            </RowLink>
           </li>
         ))}
       </ul>
@@ -203,7 +210,8 @@ function Members({ party: p }: { party: PartyDetail }) {
             <ul className={listVariants()}>
               {g.people.map((m) => (
                 <li key={m.id}>
-                  <Link
+                  <RowLink
+                    path={`/funcionarios/${m.role}/${m.slug}`}
                     to="/funcionarios/$role/$slug"
                     params={{ role: m.role, slug: m.slug }}
                     data-track="party.member.open"
@@ -224,7 +232,7 @@ function Members({ party: p }: { party: PartyDetail }) {
                       </span>
                     )}
                     <RiArrowRightSLine className="size-5 shrink-0 text-text-link" aria-hidden />
-                  </Link>
+                  </RowLink>
                 </li>
               ))}
             </ul>

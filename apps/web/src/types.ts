@@ -148,6 +148,10 @@ export interface ProveedorDetalle {
   primera: string;
   ultima: string;
   organismos: { nombre: string; monto: number; procesos: number }[];
+  /** Procesos ganados que fueron contrataciones directas. */
+  directas: number;
+  /** Puesto por monto adjudicado entre las personas jurídicas que le vendieron al Estado (1 = la que más). */
+  rank: { position: number; of: number } | null;
   /** Monto nominal y en pesos de hoy (referenciaReal) por año, incluidos los años sin adjudicaciones. */
   porAnio: { anio: number; monto: number; real: number }[];
   referenciaReal: string | null;
@@ -271,8 +275,29 @@ export interface Funcionario {
   slug: string;
   /** Municipalities this person governs or represents (intendente: one; provincial legislators: their section). */
   municipalities: { slug: string; name: string }[];
-  /** Agency this person leads or belongs to (/gobierno/<slug>), for Executive officials. */
-  agency?: { slug: string; name: string };
+  /**
+   * Organismo que la persona encabeza o integra (/gobierno/<slug>), para el Ejecutivo. Trae el personal del último
+   * trimestre y el costo del último año completo (en pesos de `reference`) para nombrarlos en la ficha sin otro archivo.
+   */
+  agency?: {
+    slug: string;
+    name: string;
+    staff?: number | null;
+    staffPeriod?: string | null;
+    annualCostReal?: number | null;
+    reference?: string | null;
+  };
+  /** Presupuesto del municipio que gobierna (solo intendentes con página de presupuesto). */
+  municipalBudget?: {
+    slug: string;
+    name: string;
+    year: number;
+    partial: boolean;
+    cutoff: string;
+    accrued: number;
+    perCapitaReal: number | null;
+    reference: string | null;
+  };
   nombre: string;
   /** Aclaración publicada junto al nombre (suspensión, licencia). */
   nota: string | null;
@@ -532,6 +557,8 @@ export interface MunicipalBudgetSummary {
   accrued: number;
   current: number;
   perCapitaReal: number | null;
+  /** Puesto en gasto por habitante entre los municipios con el mismo año y trimestre publicados (1 = el que más gasta). */
+  perCapitaRank: { position: number; total: number } | null;
   /** Month the "pesos de hoy" refer to ("ago 2026"). */
   reference: string | null;
   /** Years with a budget page, latest first. */
@@ -565,6 +592,13 @@ export interface MunicipalBudgetYear {
   paid: number;
   accruedReal: number;
   perCapitaReal: number | null;
+  /** Puesto en gasto por habitante entre los municipios con el mismo año y trimestre publicados (1 = el que más gasta). */
+  perCapitaRank: { position: number; total: number } | null;
+  /**
+   * Variación real (descontada la inflación, en %) contra el año anterior hasta el mismo trimestre: del total gastado y
+   * del rubro que más pesa. Null si el año anterior no se publicó o no llega al mismo trimestre.
+   */
+  change: { previousYear: number; total: number; top: { name: string; pct: number } | null } | null;
   /** By object of expenditure, common to every municipality; largest spending first. */
   byObject: { name: string; accrued: number; current: number; voted: number }[];
   /** By area of government, only when the municipality breaks spending down (San Rafael). */
@@ -665,8 +699,10 @@ export interface MunicipalStaff {
 export interface OrganismoResumen {
   slug: string;
   nombre: string;
-  /** Buyer name as it comes from COMPR.AR, with its budget code ("1-08-75 - …"). */
+  /** Nombre del comprador como viene de COMPR.AR, con su código de presupuesto («1-08-75 - …»): la variante con más procesos. */
   buyer: string;
+  /** Todas las formas en que COMPR.AR escribe a este comprador (la ficha suma sus procesos). */
+  buyers: string[];
   procesos: number;
   total: number;
   pctDirecta: number;
@@ -675,6 +711,8 @@ export interface OrganismoResumen {
 }
 
 export interface OrganismoDetalle extends OrganismoResumen {
+  /** Mediana del % de contratación directa de todos los organismos con ficha, para comparar. */
+  medianDirect: number | null;
   referenciaReal: string | null;
   porAnio: { anio: number; monto: number; real: number }[];
   proveedores: { cuit: string; nombre: string; monto: number; procesos: number; slug: string | null }[];
@@ -762,6 +800,9 @@ export interface AgencySummary {
 }
 
 export interface AgencyDetail extends AgencySummary {
+  /** Puesto por cargos de planta y por costo del personal entre los organismos del informe (1 = el más grande). */
+  staffRank: { position: number; of: number } | null;
+  costRank: { position: number; of: number } | null;
   whatItDoes: string | null;
   points: string[];
   law: string | null;
@@ -1105,6 +1146,18 @@ export interface MunicipalFees {
   /** Everyday activities of the catalog, in pesos (min and max among the categories). */
   highlights: { name: string; code: string; min: number; max: number }[];
   rows: FeeRow[];
+  /**
+   * El monto mínimo del rubro más buscado llevado a un año, comparado con las otras tarifarias que aclaran el período
+   * (1 = la más barata). Ausente si la ordenanza no dice el período o hay menos de 3 para comparar.
+   */
+  comparison?: {
+    name: string;
+    annualMin: number;
+    position: number;
+    total: number;
+    lowest: { name: string; value: number };
+    highest: { name: string; value: number };
+  };
 }
 
 /** Una novedad de la semana: qué se sumó al sitio, contado para quien lo usa. */

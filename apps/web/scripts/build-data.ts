@@ -32,7 +32,7 @@ import type { ResumenLey } from "./temas/leyes.ts";
 import { budgetSummary, buildMunicipalBudgets } from "./temas/municipal-budget.ts";
 import { assignParties, buildParties, buildPartyRegistry, type OfficialColor, type PartyEntry, partyMentions } from "./temas/parties.ts";
 import { buildPoblacion } from "./temas/poblacion.ts";
-import { buildProcedures } from "./temas/procedures.ts";
+import { buildProcedures, compareFees } from "./temas/procedures.ts";
 import { buildRecaudacion } from "./temas/recaudacion.ts";
 import { buildSenales } from "./temas/senales.ts";
 import type { TransparencySurvey } from "./temas/transparency.ts";
@@ -421,6 +421,14 @@ if (copaTema && poblacionTema && funcionariosTema) {
     const m = municipios.find((x) => x.slug === b.slug);
     if (m) m.budget = budgetSummary(b);
   }
+  // La ficha de cada intendente nombra el gasto de su municipio, con link a la página del presupuesto.
+  for (const p of funcionariosTema.personas) {
+    const m = p.grupo === "intendentes" ? municipios.find((x) => x.slug === p.municipalities[0]?.slug) : undefined;
+    if (!m?.budget) continue;
+    const { year, partial, cutoff, accrued, perCapitaReal, reference } = m.budget;
+    p.municipalBudget = { slug: m.slug, name: m.nombre, year, partial, cutoff, accrued, perCapitaReal, reference };
+  }
+  writeFileSync(join(OUT, "temas", "funcionarios.json"), JSON.stringify(funcionariosTema));
   // Páginas de trámites (/tramites/abrir-un-comercio, /municipios/<slug>/tramites/… y /tasas), del catálogo curado.
   const procedures = buildProcedures(
     leerCurado<Record<string, unknown>>("tramites.yaml"),
@@ -436,6 +444,7 @@ if (copaTema && poblacionTema && funcionariosTema) {
     writeFileSync(join(OUT, "temas", "municipios", p.slug, `tramite-${procedures.guide.id}.json`), JSON.stringify(p));
     commerce.set(p.slug, { procedure: true, feesYear: null });
   }
+  compareFees(procedures.fees);
   for (const f of procedures.fees) {
     writeFileSync(join(OUT, "temas", "municipios", f.slug, "tasas.json"), JSON.stringify(f));
     commerce.set(f.slug, { procedure: commerce.get(f.slug)?.procedure ?? false, feesYear: f.year });

@@ -50,7 +50,7 @@ function webPage(p: Pagina): Record<string, unknown> {
 
 function headTags(p: Pagina): string {
   const { path, title, description } = p;
-  const url = canonicalUrl(path);
+  const url = canonicalUrl(p.canonical ?? path);
   // Las redes guardan la imagen por URL: un hash de su contenido hace que la vuelvan a pedir cuando cambia.
   const image = `${ogImageUrl(p.og.slug)}?v=${new Bun.CryptoHasher("sha1")
     .update(JSON.stringify({ ...p.og, design: OG_DESIGN }))
@@ -255,6 +255,12 @@ await writeFile(
     "</head>",
     `    <title>Página no encontrada · ${SITE_NAME}</title>\n    <meta name="robots" content="noindex" />\n  </head>`,
   ),
+);
+
+// La fecha de cada página, para el «Actualizado el …» que muestra React (src/page-dates.ts): la misma del sitemap.
+await writeFile(
+  join(DIST, "data", "fechas.json"),
+  JSON.stringify(Object.fromEntries(paginas.map((p) => [p.path, p.lastmod.slice(0, 10)]))),
 );
 
 // Un sitemap por tipo de página, bajo un índice en sitemap.xml (la URL que ya conocen Search Console y Bing):

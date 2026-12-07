@@ -103,7 +103,7 @@ Era la sección con más clics antes de la caída (39 de 120) y ya estaba en la 
 
 ### Etapa 1. Achicar lo que Google evalúa (hecha, 29/11)
 
-Aplicado: campo `indexar`, proveedores con 10 procesos o más (quedan 147 de 203), partidos con cargos en funciones (27 de 41), `/datos/poblacion` fuera del índice, fechas de las fuentes en todo el sitemap y un sitemap por tipo. Quedan 822 páginas indexables de 894. Organismos y leyes se mantienen. Falta reenviar el sitemap en Search Console y en Bing.
+Aplicado: campo `indexar`, proveedores con 10 procesos o más (quedan 147 de 203), partidos con cargos en funciones (27 de 41), `/datos/poblacion` fuera del índice, fechas de las fuentes en todo el sitemap y un sitemap por tipo. Quedan 822 páginas indexables de 894. Organismos y leyes se mantienen. El 29/11 se reenvió el sitemap en Search Console (823 páginas descubiertas, sin errores) y en Bing, que quedó verificado con `BingSiteAuth.xml`. El 6/12, con el inventario de la épica #207, salieron del índice otras 295 fichas finas sin señal, 9 de ellas legisladores sin dato extra (lista central en `apps/web/src/noindex.ts`): quedan 528 indexables.
 
 1. **Marca de indexación por página.** Un campo `indexar` en `Pagina` (`scripts/paginas.ts`). `scripts/seo.ts` escribe `<meta name="robots" content="noindex, follow">` y saca la página del sitemap. Las páginas siguen existiendo y enlazadas, y vuelven al índice cuando tienen contenido.
 2. **Criterio por tipo, con los números a la vista antes de aplicarlo:**
@@ -152,9 +152,9 @@ Aplicado el 29/11:
 - **`dateModified`** en cada página: un `WebPage` en el JSON-LD con la fecha de sus fuentes, la misma del sitemap (`scripts/seo.ts`).
 - **Confianza:** ya estaba cubierta por `/como-leer` (para qué sirve el sitio, independiente y apartidario, cómo avisar un error) y el pie. Queda a decidir si se suma quién lo hace.
 
-Falta, y lo hace una persona:
+Lo que hizo una persona y lo que falta:
 
-- **Activar Crawler Hints** en Cloudflare (*Caching → Configuration → Crawler Hints*). Es gratis y avisa a Bing por IndexNow cuando cambia una página. No hay una API documentada, así que no se tocó desde el código.
+- ~~Activar Crawler Hints en Cloudflare~~: activado a mano el 29/11 (*Caching → Configuration*). Avisa a Bing por IndexNow cuando cambia una página.
 - **«Qué cambió»** por sección, a partir de `scripts/data-changes.ts`. Mientras tanto, lo cuenta `/novedades`.
 
 Plan original de la etapa:
@@ -162,7 +162,7 @@ Plan original de la etapa:
 Que Google y la gente vean un sitio vivo, sin mover fechas en falso:
 
 1. **Volver a publicar `/novedades` cada semana** (skill `novedades`). Es la señal más directa de sitio vivo y el lugar desde donde se enlaza cada página nueva o mejorada.
-2. **«Actualizado el <fecha>» visible en cada ficha y página de datos,** con la fecha de la fuente y `dateModified` en el JSON-LD. El HTML prerenderizado ya lo admite (`actualizado` en `cuerpo()`); falta mostrarlo en React y usarlo en todas las fichas.
+2. **«Actualizado el <fecha>» visible en cada ficha y página de datos,** con la fecha de la fuente y `dateModified` en el JSON-LD. Hecho en #198: todas las páginas lo muestran con su `lastmod` (ver «Fecha visible» en `docs/procesos/web.md`).
 3. **«Qué cambió»** en las páginas de sección: las declaraciones juradas nuevas, los contratos de la semana y las leyes publicadas, a partir de `scripts/data-changes.ts`, que ya calcula las diferencias de cada actualización.
 4. **Avisarles a los buscadores cuando algo cambia:** activar Crawler Hints en Cloudflare (gratis; usa IndexNow para Bing y Yandex) y solicitar la indexación en Search Console de las páginas mejoradas en la semana.
 5. **Confianza (E-E-A-T):** en cada ficha, la fuente con su fecha y un link a la metodología (`/como-leer`). Una página «Quiénes somos», que hoy no existe (puede ser una sección de `/como-leer`), con quién lo hace, cómo se financia y cómo se corrigen los errores, con la misma oración que describe el proyecto en GitHub y en las redes (lista, puntos 13 y 14).
@@ -193,6 +193,16 @@ Primera pasada (29/11), con las preguntas frecuentes:
 - proveedores → la fuente.
 
 Las siguientes, cada lunes, con la tabla de abajo.
+
+Tanda del 6/12 (#197), con el exporte de Search Console del 11/10 al 3/12:
+
+| Origen | Texto del link (la consulta) | Destino | Posición del destino |
+|---|---|---|---:|
+| cada ley (`/leyes/<n>`) | «Boletín Oficial de Mendoza» | `/datos/boletin-oficial` | 10,9 |
+| cada organismo de `/gobierno` con compras | «Todos los proveedores del Estado de Mendoza» | `/proveedores` | 10,6 |
+| cada proveedor (#217) | el nombre de cada organismo que le compra | `/organismos/<slug>` (Hospital Diego Paroissien: 11,2) | 11,2 |
+
+Los dos primeros van en el cuerpo de la ficha, en el HTML prerenderizado y en React, con su evento (`law.bulletin.open`, `agency.suppliers.open`).
 
 Con el exporte de Search Console, una tabla **origen → texto del link → destino → posición del destino**, revisada antes de editar. Se suman 3 a 5 links por semana hacia páginas en las posiciones 4 a 15, con la consulta real como texto del link. Ejemplos: municipio ↔ sus legisladores, legislador ↔ partido ↔ sección electoral, organismo ↔ sus proveedores.
 

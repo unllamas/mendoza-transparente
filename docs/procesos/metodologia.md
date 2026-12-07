@@ -2,6 +2,8 @@
 
 El activo principal del proyecto es la credibilidad. Estos criterios se aplican igual a todos los gobiernos y partidos.
 
+La versión para el público está en `/fuentes#metodologia` y `/acerca-de` (textos en `apps/web/src/about.ts`): si cambia un criterio de acá, se actualiza también ahí.
+
 ## Presentación de hallazgos
 
 - **Señales, no acusaciones.** Un patrón en los datos (contratación directa, una sola oferta, empresa nueva, proveedor dominante) es una pregunta que merece explicación, no una conclusión. Cada señal dice por qué importa, cómo se calculó y lista los casos concretos, con su matiz al lado («68 % de los procesos, pero 29 % de la plata»).
@@ -18,6 +20,7 @@ El activo principal del proyecto es la credibilidad. Estos criterios se aplican 
 - **Año en curso contra el anterior**: los mismos meses de los dos años (de enero al último mes publicado), en pesos de hoy; nunca un año parcial contra uno completo. Para un presupuesto del año, lo vigente a la fecha de corte contra lo recibido el año anterior, aclarando que puede ampliarse. Los años sin IPC (antes de 1997) no se pasan a pesos de hoy y quedan afuera de los gráficos.
 - **Egreso y duración de las carreras**: solo con seguimiento por camada (cuántos de los que entraron un año se recibieron, y en cuántos años). Los egresados de un año divididos por los ingresantes de años antes no son una tasa de graduación: mezclan camadas, cambios de carrera y carreras de distinta duración (en la UNCuyo, Medicina da 98 % porque tiene cupo de ingreso). No se publica; se muestra la falta con el pedido (`uncuyo-carreras` en `no-publicado.yaml`).
 - **Compras**: montos adjudicados nominales; si una adjudicación tiene varios proveedores, el monto se reparte en partes iguales.
+- **Comparaciones en las fichas de compras** (`supplierProfile` y `agencyProfile` en `apps/web/src/summaries.ts`): el puesto de un proveedor es por monto adjudicado entre las personas jurídicas; la contratación directa de un organismo se compara con la mediana de los organismos con ficha (diferencias de menos de 3 puntos se dicen «cerca de la mitad»); el año de más monto se mide en pesos de hoy. En el texto solo se nombran proveedores con ficha: las personas humanas no se perfilan.
 
 ## Cruces entre fuentes
 

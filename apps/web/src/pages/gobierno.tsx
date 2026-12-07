@@ -23,11 +23,13 @@ import { ColumnChart } from "@/charts/column-chart.tsx";
 import { LineChart } from "@/charts/line-chart.tsx";
 import { Breadcrumbs, WithBreadcrumbs } from "@/components/breadcrumbs.tsx";
 import { FuentesOficiales } from "@/components/official-sources.tsx";
+import { RowLink } from "@/components/row-link.tsx";
 import { ShareButton } from "@/components/share-button.tsx";
 import { StaffChange } from "@/components/staff-change.tsx";
 import { TripRows } from "@/features/officials/components/trip-rows.tsx";
 import { GOBIERNOS } from "@/gobiernos.ts";
 import { formatDate, formatNumber } from "@/lib.ts";
+import { governmentAgencyProfile } from "@/summaries.ts";
 import type { AgencyDetail, AgencySummary, GobiernoOverview } from "@/types.ts";
 
 const SOURCES = ["lrf-personal", "etica-publica", "compras-ocds", "designaciones", "misiones-oficiales"];
@@ -131,7 +133,13 @@ export function GobiernoPage() {
 
 function AgencyRow({ agency: a }: { agency: AgencySummary }) {
   return (
-    <Link to="/gobierno/$slug" params={{ slug: a.slug }} className={listRowVariants()}>
+    <RowLink
+      path={`/gobierno/${a.slug}`}
+      trailing={<RiArrowRightSLine className="size-5 shrink-0 text-text-link" aria-hidden />}
+      to="/gobierno/$slug"
+      params={{ slug: a.slug }}
+      className={listRowVariants()}
+    >
       {a.head ? (
         <PersonAvatar name={a.head.name} photo={a.head.photo} className="size-10 text-caption-1-regular" />
       ) : (
@@ -151,8 +159,7 @@ function AgencyRow({ agency: a }: { agency: AgencySummary }) {
           <span className="text-caption-1-regular whitespace-nowrap text-text-tertiary">cargos</span>
         </span>
       ) : null}
-      <RiArrowRightSLine className="size-5 shrink-0 text-text-link" aria-hidden />
-    </Link>
+    </RowLink>
   );
 }
 
@@ -173,6 +180,8 @@ function withDefaults(a: AgencyDetail | null): AgencyDetail | null {
     units: a.units ?? [],
     team: a.team ?? [],
     teamTotal: a.teamTotal ?? 0,
+    staffRank: a.staffRank ?? null,
+    costRank: a.costRank ?? null,
     appointments: a.appointments ?? [],
     trips: a.trips ?? [],
     budget: a.budget ?? [],
@@ -193,6 +202,7 @@ export function AgencyPage() {
       </div>
     );
   }
+  const profile = governmentAgencyProfile(a);
   const latest = a.staffSeries.at(-1);
   const yearly = a.staffSeries.filter((p, i, all) => p.period.endsWith("-T4") || i === all.length - 1);
   return (
@@ -207,6 +217,8 @@ export function AgencyPage() {
         <PageHeader action={<ShareButton />} title={a.name}>
           {a.whatItDoes ?? "Quién lo conduce, cuántos cargos tiene, cuánto cuesta su personal y qué compra."}
         </PageHeader>
+        {/* El puesto por personal y costo y los proveedores principales: el mismo texto que el HTML prerenderizado. */}
+        {profile.length > 0 && <p className="max-w-2xl text-body-regular text-pretty text-text-secondary">{profile.join(" ")}</p>}
       </WithBreadcrumbs>
 
       {a.head && <HeadCard head={a.head} />}
@@ -524,6 +536,12 @@ function Purchases({ agency: a }: { agency: AgencyDetail }) {
             );
           })}
         </ul>
+      )}
+      {/* Enlace interno al listado (docs/planes/recuperar-busquedas.md, etapa 5). */}
+      {p.topSuppliers.length > 0 && (
+        <Link to="/proveedores" className="w-fit text-body-regular text-text-link hover:underline" data-track="agency.suppliers.open">
+          Todos los proveedores del Estado de Mendoza ›
+        </Link>
       )}
       {p.buyers.length > 0 && (
         <div className="flex flex-col gap-2">
