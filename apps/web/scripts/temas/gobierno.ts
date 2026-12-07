@@ -351,6 +351,8 @@ export function buildGobierno(
         travelers: travelers.map((x) => x.name),
       })),
       budget,
+      staffRank: null,
+      costRank: null,
     };
     details.push(detail);
     for (const p of executives)
@@ -363,6 +365,19 @@ export function buildGobierno(
         reference: detail.realReference,
       };
     writeFileSync(join(outDir, "gobierno", `${o.id}.json`), JSON.stringify(detail));
+  }
+
+  // El puesto de cada organismo por personal y por costo, entre los que figuran en el informe: se reescribe cada ficha con él.
+  const rankBy = (value: (d: AgencyDetail) => number | null) => {
+    const withValue = details.filter((d) => (value(d) ?? 0) > 0).sort((a, b) => value(b)! - value(a)!);
+    return new Map(withValue.map((d, i) => [d.slug, { position: i + 1, of: withValue.length }]));
+  };
+  const staffRanks = rankBy((d) => d.staff);
+  const costRanks = rankBy((d) => d.annualCostReal);
+  for (const d of details) {
+    d.staffRank = staffRanks.get(d.slug) ?? null;
+    d.costRank = costRanks.get(d.slug) ?? null;
+    writeFileSync(join(outDir, "gobierno", `${d.slug}.json`), JSON.stringify(d));
   }
 
   writeFileSync(join(outDir, "gobierno-resumen.json"), JSON.stringify(buildOverview(lrf, details)));

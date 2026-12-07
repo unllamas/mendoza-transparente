@@ -29,6 +29,7 @@ import { StaffChange } from "@/components/staff-change.tsx";
 import { TripRows } from "@/features/officials/components/trip-rows.tsx";
 import { GOBIERNOS } from "@/gobiernos.ts";
 import { formatDate, formatNumber } from "@/lib.ts";
+import { governmentAgencyProfile } from "@/summaries.ts";
 import type { AgencyDetail, AgencySummary, GobiernoOverview } from "@/types.ts";
 
 const SOURCES = ["lrf-personal", "etica-publica", "compras-ocds", "designaciones", "misiones-oficiales"];
@@ -179,6 +180,8 @@ function withDefaults(a: AgencyDetail | null): AgencyDetail | null {
     units: a.units ?? [],
     team: a.team ?? [],
     teamTotal: a.teamTotal ?? 0,
+    staffRank: a.staffRank ?? null,
+    costRank: a.costRank ?? null,
     appointments: a.appointments ?? [],
     trips: a.trips ?? [],
     budget: a.budget ?? [],
@@ -199,6 +202,7 @@ export function AgencyPage() {
       </div>
     );
   }
+  const profile = governmentAgencyProfile(a);
   const latest = a.staffSeries.at(-1);
   const yearly = a.staffSeries.filter((p, i, all) => p.period.endsWith("-T4") || i === all.length - 1);
   return (
@@ -213,6 +217,8 @@ export function AgencyPage() {
         <PageHeader action={<ShareButton />} title={a.name}>
           {a.whatItDoes ?? "Quién lo conduce, cuántos cargos tiene, cuánto cuesta su personal y qué compra."}
         </PageHeader>
+        {/* El puesto por personal y costo y los proveedores principales: el mismo texto que el HTML prerenderizado. */}
+        {profile.length > 0 && <p className="max-w-2xl text-body-regular text-pretty text-text-secondary">{profile.join(" ")}</p>}
       </WithBreadcrumbs>
 
       {a.head && <HeadCard head={a.head} />}

@@ -38,6 +38,7 @@ import {
   agencyProfile,
   agencySummary,
   agencySuppliers,
+  governmentAgencyProfile,
   officialContext,
   officialPlace,
   officialProfile,
@@ -1304,6 +1305,15 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
       prioridad: 0.8,
     });
 
+    /** El cargo, corto, para nombrar a cada persona en funciones. */
+    const CARGO_CORTO: Record<string, string> = {
+      ejecutivo: "Ejecutivo provincial",
+      intendentes: "intendencia",
+      diputados_provincial: "Diputados de Mendoza",
+      senado_provincial: "Senado de Mendoza",
+      diputados_nacional: "Diputados de la Nación",
+      senado_nacional: "Senado de la Nación",
+    };
     for (const summary of partidos) {
       const x = await json<PartyDetail>(`temas/partidos/${summary.slug}.json`);
       const path = `/partidos/${x.slug}`;
@@ -1327,6 +1337,26 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         : "";
       const tambien = x.aliases.length ? ` También figura como ${listaHumana(x.aliases.map((a) => a.name))}.` : "";
       const resumen = `${hoyTiene}.${gano ? ` ${gano}.` : ""}${tambien}`;
+      // Lo propio de cada partido, con lo que ya arma la sección: quiénes están en funciones y dónde, qué ganó en cada
+      // elección y cuántos de sus electos hoy no tienen cargo. Las personas tienen su link en las secciones de abajo.
+      const enFunciones = x.members.flatMap((g) => g.people.map((m) => `${m.name} (${CARGO_CORTO[g.group] ?? g.group}, ${m.place})`));
+      const porEleccion = x.elections
+        .filter((e) => e.offices.length)
+        .map(
+          (e) =>
+            `en ${e.year}, ${listaHumana(e.offices.map((o) => `${nf.format(o.count)} en ${o.label.charAt(0).toLowerCase()}${o.label.slice(1)}`))}`,
+        );
+      const perfil = [
+        enFunciones.length
+          ? `En funciones por ${x.name}: ${enFunciones.length > 6 ? `${enFunciones.slice(0, 6).join(", ")} y ${nf.format(enFunciones.length - 6)} más` : listaHumana(enFunciones)}.`
+          : "",
+        porEleccion.length ? `Cargos que ganó ${x.name} en cada elección: ${porEleccion.join("; ")}.` : "",
+        x.former.length
+          ? `${nf.format(x.former.length)} ${x.former.length === 1 ? "persona electa" : "personas electas"} por ${x.name} hoy no ${x.former.length === 1 ? "tiene" : "tienen"} cargo.`
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
       // "Cambia Mendoza", not "Cambia Mendoza en Mendoza".
       const enMendoza = (n: string) => (/mendoza/i.test(n) ? n : `${n} en Mendoza`);
       const quienes =
@@ -1396,7 +1426,7 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         html: cuerpo({
           migas,
           h1: enMendoza(x.name),
-          resumen,
+          resumen: perfil ? `${resumen} ${perfil}` : resumen,
           secciones: [
             ...x.members.map((g) => ({
               titulo: GRUPO[g.group]!,
@@ -1483,6 +1513,8 @@ export async function construirPaginas(dataDir: string): Promise<Pagina[]> {
         : "",
       a.annualCostReal ? `Su personal cuesta ${pesos(a.annualCostReal)} por año, en pesos de ${a.realReference}.` : "",
       a.purchases ? `Hizo ${nf.format(a.purchases.processes)} procesos de compra.` : "",
+      // El puesto por personal y costo, y sus proveedores principales: el mismo texto que la ficha de React.
+      ...governmentAgencyProfile(a),
     ]
       .filter(Boolean)
       .join(" ");
